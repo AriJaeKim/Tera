@@ -1,6 +1,15 @@
 # Tera
 
-Tera is a local Japanese tutor with a selectable Live2D teacher. Run Start.cmd on the configured Windows laptop and finish the welcome screen. Keep the host awake while using it from a phone. No automatic login task is installed.
+Tera is an open-source Japanese tutor that runs locally on Windows. Learn kanji through voiced fantasy adventures, talk with a companion and review words from earlier chapters.
+
+Tera’s code is licensed under [AGPL-3.0](LICENSE). The Live2D runtime, models and third-party data have [separate terms](SOURCES.md).
+
+## Getting started
+
+    git clone --recurse-submodules https://github.com/AriJaeKim/Tera.git
+    cd Tera
+
+Follow [local installation](#local-installation) to install dependencies and download the models. Then run `Start.cmd` and finish the welcome screen. Keep the host awake for optional phone access.
 
 ## Hoshikawa
 
@@ -62,7 +71,7 @@ The smaller model is the default. The first response after a cold start can take
 
 ## Phone and verification
 
-The local URL is http://127.0.0.1:8765. Tailscale Serve on 8445 is already configured here. On another machine with this port free, run tailscale serve --bg --https=8445 http://127.0.0.1:8765 before using the phone QR in Settings. Sign into Tailscale on both devices as the same user. Use tailscale serve --https=8445 off to disable this route. The adapter checks the Tailscale login for remote requests. Keep both local services loopback-only and do not enable Funnel. Local users of this computer can access the app.
+The local URL is http://127.0.0.1:8765. For optional phone access, check that port 8445 is free and run `tailscale serve --bg --https=8445 http://127.0.0.1:8765` before using the phone QR in Settings. Sign into Tailscale on both devices as the same user. Use tailscale serve --https=8445 off to disable this route. The adapter checks the Tailscale login for remote requests. Keep both local services loopback-only and do not enable Funnel. Local users of this computer can access the app.
 
     .\env\Scripts\python -X utf8 lesson_test.py
     .\env\Scripts\python -X utf8 journey_test.py
@@ -79,6 +88,10 @@ Also run these checks from the project root with the app running. They exercise 
     .\env\Scripts\python -X utf8 companion_test.py
     .\env\Scripts\python -X utf8 memory_test.py
 
+## Contributing
+
+Issue reports and pull requests are welcome. For language corrections, include the word, reading, example sentence and proposed correction. For bugs, include reproduction steps and the checks you ran. Keep learner records, credentials, private chat logs and model downloads out of reports and commits.
+
 ## Licenses
 
 See [sources and companion options](SOURCES.md) for RPG-JS, town graphics and model terms.
@@ -86,4 +99,4 @@ See [sources and companion options](SOURCES.md) for RPG-JS, town graphics and mo
 This content uses sample data owned and copyrighted by Live2D Inc. The sample data are utilized in accordance with terms and conditions set by Live2D Inc. This content itself is created at the author’s sole discretion.
 
 
-Integration code under AGPL-3.0 as in Kaiwa/LICENSE. VT/LICENSE covers the MIT code. Mao and Cubism have separate Live2D terms, including VT/LICENSE-Live2D.md and the notices in VT/frontend/libs. This is a private local installation. Check those terms before redistribution. JMdict is provided by the Electronic Dictionary Research and Development Group under its own [terms](https://www.edrdg.org/edrdg/licence.html).
+Integration code under AGPL-3.0 as in Kaiwa/LICENSE. VT/LICENSE covers the MIT code. Mao and Cubism have separate Live2D terms, including VT/LICENSE-Live2D.md and the notices in VT/frontend/libs. Check those terms before redistributing any models or runtime files. JMdict is provided by the Electronic Dictionary Research and Development Group under its own [terms](https://www.edrdg.org/edrdg/licence.html).

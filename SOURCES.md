@@ -10,7 +10,7 @@
 
 Free downloads can have separate use and redistribution restrictions. Only import packages you have permission to use. The alternatives below have not been tested with Tera.
 
-- [Miara](https://www.live2d.com/en/learn/sample/miara/) is active here from the supplied Japanese ZIP. [Rice Glassfield](https://www.live2d.com/en/learn/sample/rice-glassfield/), [Hiyori](https://www.live2d.com/en/learn/sample/momose-hiyori/) and [Tororo and Hijiki](https://www.live2d.com/en/learn/sample/tororo-hijiki/) are other official samples. Read the [sample terms](https://www.live2d.com/en/learn/sample/model-terms/) and each download page. Keep Miara and Hiyori designs unchanged.
+- [Miara](https://www.live2d.com/en/learn/sample/miara/) can be imported from a compatible Japanese runtime ZIP. The ZIP is not included. [Rice Glassfield](https://www.live2d.com/en/learn/sample/rice-glassfield/), [Hiyori](https://www.live2d.com/en/learn/sample/momose-hiyori/) and [Tororo and Hijiki](https://www.live2d.com/en/learn/sample/tororo-hijiki/) are other official samples. Read the [sample terms](https://www.live2d.com/en/learn/sample/model-terms/) and each download page. Keep Miara and Hiyori designs unchanged.
 - [Toki, the rabbit princess](https://booth.pm/en/items/3072192) by Yukinoa explicitly permits personal and commercial game use. Choose the ZIP. Credit Yukinoa when publishing, leave illustrations unchanged and do not redistribute model data.
 - [SnowBear’s witch](https://booth.pm/en/items/6499774) includes five expression shortcuts for VTube Studio. [Ice Girl](https://booth.pm/en/items/5975192) is distributed as RAR. Both listings focus on streaming. Confirm game rights before use. Tera accepts ZIP only.
 
