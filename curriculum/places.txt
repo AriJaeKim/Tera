@@ -5,8 +5,8 @@
 風待ちの港|風の強さを調べよう。|旗|船が流れないようにしよう。|ロープ|船の決まりを読もう。|渡し船|船の切符|Check the wind flag, secure the rope and find the ferry rules.
 岬の灯台|暗い階段を照らして。|ランプ|手紙をさがそう。|手紙|灯台の上で手紙を読もう。|灯台|灯のしずく|Find a lamp, find the letter and read it at the top.
 霧の市場|赤い店の話を聞こう。|赤い店|青い服の商人を訪ねよう。|青い店|証拠の印がついた道具を調べて。|白いびん|橋の印|Visit the red and blue stalls, then inspect the white bottle.
-夜の図書館|昔の記録を棚から出そう。|本棚|破れた紙の続きを探して。|切れ端|明かりを近づけて文字を読もう。|ろうそく|失われた一頁|Check the shelf, recover the scrap and bring a candle.
-影の谷橋|顔を隠した人物に声をかけよう。|橋守|彼の記憶にある物を見せよう。|宿の鍵|谷へ続く道を開こう。|鎖|影の通行証|Talk to the keeper, show the key, then release the chain.
+夜の図書館|昔の記録を棚から出そう。|本棚|小さな紙の切れ端を探して。|切れ端|明かりを近づけて文字を読もう。|ろうそく|失われた一頁|Check the shelf, recover the scrap and bring a candle.
+影の谷橋|顔を隠した人物に声をかけよう。|橋守|宿の鍵を探そう。|宿の鍵|鎖の前で、橋守の問いを聞こう。|鎖|影の通行証|Talk to the keeper, find the key and listen at the chain.
 砂時計の谷|流れが逆転した原因を探れ。|砂時計|時を測るため影を確かめよう。|日時計|祖母の声を封じた器を開こう。|記憶の壺|時の砂|Inspect the hourglass and sundial, then open the memory jar.
 星読みの天文台|星の位置を実際に観測しよう。|望遠鏡|変化しない方の図を調べて。|星図・甲|移ろう星を示す方を重ねよう。|星図・乙|真の星図|Observe the sky, then compare charts A and B.
 星川議会堂|議論の経緯を確かめよう。|議事録|長老の本音を聞き出そう。|長老|議決を知らせる音を響かせよう。|鐘|議会の印章|Read the minutes, hear the elder and ring the bell.

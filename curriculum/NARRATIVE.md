@@ -8,7 +8,7 @@ Run `python -X utf8 narrative_audit.py` from the project root. The long-term tar
 
 ## Continuing the story
 
-N5 and N4 have one two-way exchange per volume. Chapters N3 through N1 each have three midpoint conversations and the original story scenes. There are 291 open slots in N3, 138 in N2 and 225 in N1. Filling these slots alone will still leave most of the long-term target unwritten. Substantial character quests and independent town stories belong in that budget.
+N5 through N3 have one two-way exchange per volume. N2 and N1 each have three midpoint conversations and the original story scenes. There are 138 open slots in N2 and 225 in N1. Filling these slots alone will still leave most of the long-term target unwritten. Substantial character quests and independent town stories belong in that budget.
 
 | Arc | What the party learns | What to leave unresolved |
 | --- | --- | --- |
@@ -29,10 +29,18 @@ Each new exchange reuses a word from the associated study volume, sometimes in a
 - At the ferry, Ren starts to recall how Sora helped him out of the water. The wet ticket and his first attempt to touch the water come back in volumes 22 and 26. The flag remains the deciding signal for departure.
 - At the lighthouse, Miara’s aunt is her mother’s older sister. Yui’s diary and the rusted door lead to different replies in volumes 18 and 20. The small sealed note points toward the letter beside the great lamp. Only the final decision lights it.
 
+## N3 continuity
+
+Each arc has 98 conversations. Keep the original scene at volume 49 and leave the final inference to the player. The six new callbacks per arc can reference either answer, so the next clue must still make sense without the callback.
+
+- In 霧の市場, Ren recognises his father's voice before Miara hears her childhood laughter. The merchants first disagree about the white bottle. The player must then compare their accounts of who brought the stars.
+- In 眠らない図書館, the librarian remembers only what is written down. Shion recognises her brother's work. The damaged record dates to the flood twenty years ago. The rain lasted seven days.
+- In 影の橋守, the inn key and a third plate of bread connect Miara to the keeper. Leave his relationship to Yui for N1. The bridge stays closed until the party answers his question.
+
 ## Adding an exchange
 
 Use the seven pipe-separated fields in [bridge.txt](bridge.txt). Speaker, opening, first player answer, first reply, second player answer, second reply, optional English help text. Supply all seven fields. Give both choices a credible consequence and keep the speaker consistent across each pair of replies. Reuse a word from that volume in a different situation where possible. Check the scene aloud on a phone-sized display.
 
-Keys in [episodes.py](../episodes.py) combine a zero-based arc and a one-based completed volume. They are persistent save identifiers. Keep existing keys and choice order stable. In [echoes.txt](echoes.txt), each row belongs to one arc starting at N3. The original N4 midpoint scenes are at volume 14 of [bamboo.txt](bamboo.txt), [ferry.txt](ferry.txt) and [lighthouse.txt](lighthouse.txt). Register additional volumes in `BOOKS` without moving those entries. A `CALLBACKS` entry points to an earlier key and gives one opening for each prior answer. The base line must also work when an older save has no prior choice.
+Keys in [episodes.py](../episodes.py) combine a zero-based arc and a one-based completed volume. They are persistent save identifiers. Keep existing keys and choice order stable. In [echoes.txt](echoes.txt), each row belongs to one arc starting at N2. The original N3 midpoint scenes remain at volume 49 of [market.txt](market.txt), [library.txt](library.txt) and [keeper.txt](keeper.txt). The original N4 midpoint scenes are at volume 14 of [bamboo.txt](bamboo.txt), [ferry.txt](ferry.txt) and [lighthouse.txt](lighthouse.txt). Register additional volumes in `BOOKS` without moving those entries. A `CALLBACKS` entry points to an earlier key and gives one opening for each prior answer. The base line must also work when an older save has no prior choice.
 
 Run the narrative audit and the full route simulation in [syllabus_test.py](../syllabus_test.py). Update the expected counts as coverage grows. Use [guide_test.py](../guide_test.py) and [world_test.py](../world_test.py) to verify real-save behavior in a temporary database and a separate no-save preview.

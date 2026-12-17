@@ -13,8 +13,8 @@ for arc in range(15):
     assert [q["jp"] for q in scenes if q["stage"]==4]==STORY[arc]["beats"]+[STORY[arc]["explain"]]
     assert [q["field"] for q in scenes if q["stage"]==5]==[0,1,2]
     order=scenes[0]["order"]
-    assert len(set(order))==len(order)==(11+len(ARCS[arc]) if arc<6 else 12)
-    if arc<6:
+    assert len(set(order))==len(order)==(11+len(ARCS[arc]) if arc<9 else 12)
+    if arc<9:
         assert [scene-10 for scene in order if scene>10]==list(range(1,len(ARCS[arc])+1))
     for scene in order:
         if scene>10:
@@ -175,15 +175,18 @@ assert s["grammar"]=={str(i):2 for i in range(15)}
 assert s["party"]["wins"]==s["completed"]
 assert len(reviewed)>len(WORDS)-30,len(reviewed)
 assert s["comprehension"]==s["grammar"]
-assert len(s["episodes"])==180
+assert len(s["episodes"])==471
 assert "霧（きり）" in guide.preview(arc=3,scene=17)["hint"]
-for arc in range(3,6):
-    assert all(f"{arc}:{volume}" in s["episodes"] for volume in range(1,29))
-    midpoint=guide.episodes.episode(arc,14,{})
-    assert midpoint["speaker"]==("シオン","レン","ミアラ")[arc-3]
-    # Existing saves have no early N4 choices. Their original midpoint reply must still replay.
-    old_log={f"{arc}:14":1}
-    assert next(guide.episodes.history(old_log))["reply"]==midpoint["replies"][1]
+assert "瓶（びん）" in guide.preview(arc=6,scene=60)["hint"]
+for arc in range(3,9):
+    length=len(ARCS[arc])
+    assert all(f"{arc}:{volume}" in s["episodes"] for volume in range(1,length+1))
+    midpoint=guide.episodes.episode(arc,length//2,{})
+    assert midpoint["speaker"]==("シオン","レン","ミアラ","レン","シオン","ミアラ")[arc-3]
+    # Older saves lack the new choices. Both original midpoint replies still replay.
+    for choice in (0,1):
+        old_log={midpoint["event"]:choice}
+        assert next(guide.episodes.history(old_log))["reply"]==midpoint["replies"][choice]
 for target,(source,left,right) in guide.episodes.CALLBACKS.items():
     assert target in s["episodes"] and source in s["episodes"]
     arc,volume=map(int,target.split(":"))

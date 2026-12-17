@@ -60,10 +60,11 @@ with sync_playwright() as pw:
     page.wait_for_function("location.search.includes('scene=12')")
     scenes.select_option("16")
     page.locator("#villager p").filter(has_text="あの糸の魚").wait_for()
-    for arc in (3,4,5):
+    for arc in range(3,9):
+        volumes=28 if arc<6 else 98
         page.goto(f"http://127.0.0.1:8765/?preview=1&arc={arc}&scene=11")
         scenes.wait_for()
-        assert scenes.locator("option").count()==39 and scenes.input_value()=="11"
+        assert scenes.locator("option").count()==volumes+11 and scenes.input_value()=="11"
         options=page.locator("#lesson-options button")
         assert options.count()==2
         prompt=page.locator("#villager small[role=status]")
@@ -71,8 +72,14 @@ with sync_playwright() as pw:
         first=prompt.inner_text()
         options.last.click()
         assert prompt.inner_text()!=first
-        scenes.select_option("38")
-        page.wait_for_function("new URL(location.href).searchParams.get('scene')==='38'")
+        if arc>=6:
+            # Exercise each writing boundary, including the original midpoint.
+            for volume in (32,33,48,49,50,65,66):
+                scenes.select_option(str(volume+10))
+                page.wait_for_function("n=>new URL(location.href).searchParams.get('scene')===n",arg=str(volume+10))
+                assert options.count()==2
+        scenes.select_option(str(volumes+10))
+        page.wait_for_function("n=>new URL(location.href).searchParams.get('scene')===n",arg=str(volumes+10))
         assert page.evaluate("document.body.scrollWidth<=innerWidth")
         page.get_by_text("Next scene →",exact=True).click()
         page.wait_for_selector(".landmark:visible")
