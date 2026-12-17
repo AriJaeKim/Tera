@@ -6,7 +6,7 @@ with sync_playwright() as pw:
     page=browser.new_page(viewport={"width":390,"height":844})
     errors=[]
     page.on("pageerror",lambda e:errors.append(str(e)))
-    page.on("request",lambda req:errors.append(req.url) if req.method=="POST" and req.url.endswith("/lesson") else None)
+    page.on("request",lambda req:errors.append(req.url) if req.method=="POST" and "/lesson" in req.url else None)
     page.goto("http://127.0.0.1:8765/?preview=1")
     names=set()
     for i in range(15):
@@ -31,6 +31,18 @@ with sync_playwright() as pw:
     page.wait_for_selector('#town-scene[data-area="0"]')
     page.get_by_text("物語に戻る",exact=True).click()
     page.wait_for_selector("#preview-controls")
+    page.get_by_text("Story walkthrough",exact=True).click()
+    scenes=page.get_by_label("Story scene",exact=True)
+    scenes.wait_for()
+    page.locator("#lesson-options button").first.click()
+    page.get_by_text("Next scene →",exact=True).click()
+    page.wait_for_selector(".landmark:visible")
+    scenes.select_option("10")
+    page.get_by_text("Restart story",exact=True).wait_for()
+    page.reload()
+    page.get_by_text("Restart story",exact=True).click()
+    page.wait_for_selector('#town-scene[data-area="0"]')
+    page.get_by_text("Next scene →",exact=True).wait_for()
     assert len(names)==15 and not errors,errors
     browser.close()
 print("All 15 regions rendered, interactive field targets, chapter tiers and preview isolation passed")

@@ -328,23 +328,43 @@ def lesson(review: bool=False):
 
 
 @router.get("/preview")
-def preview(arc: int=0, mission: int=0, index: int=0, stage: int=0):
+def preview(arc: int=0, mission: int=0, index: int=0, stage: int=0, scene: int | None=None):
     """Create a disposable prompt from the curriculum without opening a learner DB."""
     if not 0<=arc<len(ARCS) or not 0<=mission<len(ARCS[arc]) or stage not in (0,1,2,3,5,6,7):
         raise HTTPException(422,"Unknown scene")
+    if scene is not None:
+        # Party introduction, three landmarks, all five beats, decision and outcome.
+        if not 0<=scene<=10:
+            raise HTTPException(422,"Unknown story scene")
+        stage=(6,5,0,5,0,0,0,0,5,3,3)[scene]
+        section={2:0,4:1,5:2,6:3,7:4}.get(scene,0)
+        mission=(len(ARCS[arc])*section+4)//5
+        if scene==3:
+            mission=1
+        index=0
     if stage==7:
         mission=(len(ARCS[arc])+3)//4
         index=0
     team=ARCS[arc][mission]
     if not 0<=index<len(team):
         raise HTTPException(422,"Unknown word")
-    if stage==3:
+    if stage==3 or scene==8:
         mission=len(ARCS[arc])
     s=dict(arc=arc,mission=mission,dialogue={} if stage==6 else {str(arc):0},calendar={},party=encounters.party(),rev=0,learned=0,missed=0,reviews=[],last={},field=0 if stage==5 else 3,
            skills={c.word:3 if i<index else min(stage,2) if i==index else 0 for i,c in enumerate(team)},
            completed=sum(map(len,ARCS[:arc]))+mission)
     s["grammar"]={str(arc):0 if stage==7 else 2}
-    return dict(**prompt(s),preview=True,index=index)
+    if scene in (3,8):
+        s["field"]=1 if scene==3 else 2
+    p=prompt(s)
+    if stage==6:
+        p["replies"]=SCENES[arc][3:6:2]
+    if scene in (2,4,5,6,7,10):
+        outcome=scene==10
+        p.update(stage=4,jp=STORY[arc]["explain"] if outcome else p["beat"],
+                 ask="✦ "+PLACES[arc][7] if outcome else STORY[arc]["title"],options=[],
+                 english="",credit="",kana_context="",narration=True,finished=outcome and arc==len(ARCS)-1)
+    return dict(**p,preview=True,index=index,scene=scene)
 
 
 class Camp(BaseModel):

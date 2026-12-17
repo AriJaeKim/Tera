@@ -4,11 +4,11 @@ function lessonGuide(line,name,world,explore,react,roam){
   function leavePreview(){
     demo=false;
     const url=new URL(location.href);
-    url.searchParams.delete("preview");
+    for(const key of ["preview","arc","scene"])url.searchParams.delete(key);
     history.replaceState(null,"",url);
     start();
   }
-  async function preview(arc=0,mission=0,index=0,stage=0){
+  async function preview(arc=0,mission=0,index=0,stage=0,scene=null){
     session?.abort();
     session=new AbortController();
     const {signal}=session;
@@ -19,17 +19,30 @@ function lessonGuide(line,name,world,explore,react,roam){
     banner.replaceChildren();
     try{
       const query=new URLSearchParams({arc,mission,index,stage});
+      if(scene!==null)query.set("scene",scene);
       const res=await fetch("/lesson/preview?"+query,{signal});
       if(!res.ok)throw Error();
       const p=await res.json();
-      if(!signal.aborted)show(p,true);
+      if(signal.aborted)return;
+      const url=new URL(location.href);
+      url.searchParams.set("arc",p.arc);
+      if(scene===null)url.searchParams.delete("scene");
+      else url.searchParams.set("scene",scene);
+      history.replaceState(null,"",url);
+      show(p,true);
     }catch{
       if(signal.aborted)return;
       line.textContent="Preview unavailable.";
       button(line,"Resume lesson",leavePreview);
     }
   }
+  function storyStep(p,delta){
+    const position=p.arc*11+p.scene+delta;
+    if(position>=p.route.length*11)return preview(0,0,0,0,0);
+    if(position>=0)return preview(Math.floor(position/11),0,0,0,position%11);
+  }
   function skip(p){
+    if(p.scene!=null)return storyStep(p,1);
     if(p.stage>=3)return preview((p.arc+1)%p.route.length);
     const index=p.index;
     const size=p.team.length;
@@ -126,7 +139,10 @@ function lessonGuide(line,name,world,explore,react,roam){
   }
   async function start(){
     stop();
-    if(demo)return preview();
+    if(demo){
+      const query=new URLSearchParams(location.search);
+      return preview(Number(query.get("arc")),0,0,0,query.get("scene"));
+    }
     session=new AbortController();
     const {signal}=session;
     line.textContent="旅の記録を開いています…";
@@ -134,7 +150,13 @@ function lessonGuide(line,name,world,explore,react,roam){
       const res=await fetch("/lesson",{signal,cache:"no-store"});
       if(!res.ok)throw Error();
       const p=await res.json();
-      if(!signal.aborted)show(p,true);
+      if(signal.aborted)return;
+      const url=new URL(location.href);
+      url.searchParams.set("arc",p.arc);
+      if(scene===null)url.searchParams.delete("scene");
+      else url.searchParams.set("scene",scene);
+      history.replaceState(null,"",url);
+      show(p,true);
     }catch{
       if(!signal.aborted){
         line.textContent="記録を開けません。";
@@ -179,7 +201,7 @@ function lessonGuide(line,name,world,explore,react,roam){
     function progress(data){
       const arc=data.route[data.arc];
       banner.replaceChildren();
-      const label=data.stage===7?"ことばの使い方":data.trial?"章の復習":data.stage===6?"出会い":data.stage===5?"探索 "+(data.field+1)+"/3":data.stage===4?"終章":data.stage===3?"分かれ道":"第"+(data.mission+1)+"巻 / "+arc.missions;
+      const label=data.scene!=null?"物語 "+(data.scene+1)+"/11":data.stage===7?"ことばの使い方":data.trial?"章の復習":data.stage===6?"出会い":data.stage===5?"探索 "+(data.field+1)+"/3":data.stage===4?"終章":data.stage===3?"分かれ道":"第"+(data.mission+1)+"巻 / "+arc.missions;
       const title=element(banner,"b",data.tier+"　"+data.title+"　"+label);
       title.lang="ja";
       const count=data.team.length?data.team.filter(c=>c.level===3).length+"/"+data.team.length+" ◆　":"";
@@ -201,7 +223,18 @@ function lessonGuide(line,name,world,explore,react,roam){
       chapters.setAttribute("aria-label","Preview chapter");
       p.route.forEach((arc,i)=>chapters.add(new Option(arc.tier+" · "+arc.title,i)));
       chapters.value=p.arc;
-      chapters.onchange=()=>preview(Number(chapters.value));
+      chapters.onchange=()=>preview(Number(chapters.value),0,0,0,p.scene==null?null:0);
+      if(p.scene!=null){
+        const scenes=element(bar,"select","");
+        scenes.setAttribute("aria-label","Story scene");
+        ["Party","Landmark 1","Story 1","Landmark 2","Story 2","Story 3","Story 4","Story 5","Landmark 3","Decision","Outcome"].forEach((name,i)=>scenes.add(new Option((i+1)+" · "+name,i)));
+        scenes.value=p.scene;
+        scenes.onchange=()=>preview(p.arc,0,0,0,Number(scenes.value));
+        button(bar,"← Back",()=>storyStep(p,-1)).disabled=p.arc===0&&p.scene===0;
+        button(bar,p.finished?"Restart story":"Next scene →",()=>storyStep(p,1));
+        button(bar,"Exercises",()=>preview(p.arc));
+        button(bar,"Next arc",()=>preview((p.arc+1)%p.route.length,0,0,0,0));
+      }else{
       const type=element(bar,"select","");
       type.setAttribute("aria-label","Exercise");
       ["Listen","Read","Recall","Story decision"].forEach((label,i)=>type.add(new Option(label,i)));
@@ -213,12 +246,15 @@ function lessonGuide(line,name,world,explore,react,roam){
       button(bar,"Next mission",()=>p.mission+1<p.route[p.arc].missions?
         preview(p.arc,p.mission+1):preview((p.arc+1)%p.route.length));
       button(bar,"Next chapter",()=>preview((p.arc+1)%p.route.length));
+      button(bar,"Story walkthrough",()=>preview(p.arc,0,0,0,0));
+      }
     }
     line.lang="ja";
     line.innerHTML='<strong></strong><p lang="ja"></p><small role="status"></small><div id="lesson-options"></div><div id="lesson-tools"></div>';
     const title=line.querySelector("strong"),phrase=line.querySelector("p"),status=line.querySelector("small");
     const choices=line.querySelector("#lesson-options"),tools=line.querySelector("#lesson-tools");
     title.textContent=p.speaker||name+" · "+["聞く","読み方","思い出す","決断","旅の終わり","さがそう","","文法"][p.stage];
+    if(p.narration)title.textContent=p.finished?"旅の終わり":p.title;
     function sentence(){
       if(p.stage>=3){phrase.textContent=p.jp;return;}
       const [before,after]=p.jp.split(p.word);
@@ -256,6 +292,10 @@ function lessonGuide(line,name,world,explore,react,roam){
       if(p.preview){
         const correct=p.stage===6||p.stage>=3&&p.options[0]===text||p.stage<3&&[p.word,p.kana,p.jp,p.reading].includes(text.trim());
         status.textContent=(correct?"Correct! ":"Try again. ")+p.english;
+        if(p.replies){
+          status.textContent=p.replies[p.options.indexOf(text)];
+          partyVoice(p.speaker,status.textContent,1);
+        }
         react(correct?"joy":"surprise");
         if(p.stage===5&&correct)world.approach(p.objects.indexOf(text));
         if(spoken){choices.replaceChildren();button(choices,"Next →",()=>skip(p));}
