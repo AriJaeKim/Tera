@@ -15,15 +15,21 @@ Follow [local installation](#local-installation) to install dependencies and dow
 
 Start at **里**. Miara’s mother has forgotten a guest at the inn. A key on the far side of the river leads to a trade in stolen memories. The journey spans five chapters, each with three linked arcs. Ren follows his father’s letters and Shion recognizes her brother’s map. They join through the story. Their answers, the people you meet and recovered treasures appear in **旅の記録**.
 
-| Chapter | Journey | Volumes | New words |
-| --- | --- | ---: | ---: |
-| N5 星のかぎ | Bridge, forest, moon hill | 87 | 433 |
-| N4 消えた道の先 | Bamboo grove, harbor, lighthouse | 84 | 424 |
-| N3 記憶を売る街 | Market, library, shadow bridge | 294 | 1,475 |
-| N2 沈黙の証人 | Valley, observatory, council | 141 | 700 |
-| N1 星を還す者 | Checkpoint, tomb, headwaters | 228 | 1,144 |
+| Chapter | Journey | Volumes | Reading targets | Vocabulary entries |
+| --- | --- | ---: | ---: | ---: |
+| N5 星のかぎ | Bridge, forest, moon hill | 87 | 433 | 718 |
+| N4 消えた道の先 | Bamboo grove, harbor, lighthouse | 84 | 424 | 668 |
+| N3 記憶を売る街 | Market, library, shadow bridge | 294 | 1,475 | 2,140 |
+| N2 沈黙の証人 | Valley, observatory, council | 141 | 700 | 1,906 |
+| N1 星を還す者 | Checkpoint, tomb, headwaters | 228 | 1,144 | 2,699 |
 
-The route includes 75 story beats, 15 party conversations, 45 field objectives, 30 grammar prompts and 15 reading decisions. Each grammar pattern returns in a second situation later in the arc. Most of the 834 volumes are vocabulary battles. The 4,176 target words use community difficulty estimates. Examples and dialogue can contain unfamiliar language. This is a practice game with limited grammar coverage and no JLPT readiness assessment.
+The route includes 75 story beats, 15 party conversations, 45 field objectives, 30 grammar prompts, 15 sentence-order problems, 15 listening comprehension scenes and 15 reading decisions. Each grammar pattern returns in a second situation later in the arc. Most of the 834 volumes are vocabulary battles. The 4,176 reading targets and 8,131 vocabulary entries overlap. The five community decks contain 7,896 distinct expression strings, including variants, alternate senses, kana words, loanwords and affixes. Their levels are estimates.
+
+After each battle, **語彙** asks you to match a word with a context or meaning. The first set includes いいえ, いくら, ちょっと and どこ. Later checks reverse direction. Japanese context is used when available. Other prompts use English definitions. Listen to a word or take a hint to practice without earning credit. **旅の記録** tracks vocabulary and readings separately.
+
+In **聴解**, use **▶ 聞く** to hear a message and choose the answer. **ヒント** reveals the transcript for practice. In **文の組み立て**, arrange the four parts mentally and choose the one in the starred third position.
+
+The [JLPT test sections](https://www.jlpt.jp/e/guideline/testsections.html) inform the skill areas. This implementation does not cover every task format, long passage, integrated reasoning question or grammar pattern. Examples and dialogue can contain unfamiliar language. This is a practice game with limited grammar coverage and no JLPT readiness assessment.
 
 **世界地図** opens free exploration. Walk with WASD, tap to move or use **地図** for instant travel. Exploring a later region leaves the current chapter and vocabulary intact. Rest with a companion to select their support on a correct answer every third combat turn. Miara restores MP, Ren adds damage and Shion blocks incoming damage. First rest in each region grants 5 XP and a potion. The story handles travel automatically.
 
@@ -36,7 +42,7 @@ Each volume requires both victory and three diamonds on every assigned word. Wat
 
 ### Long-term recall
 
-The first unaided recall starts a real-time schedule. Recall the word again after 10 minutes, then a day after that success, then a week later. The third arc of each chapter waits for all its words to pass those checks. Early practice cannot advance the clock. A miss restarts the sequence. The journal distinguishes immediate completion from week-later recall. When waiting for reviews, you can practice, explore or return later.
+The first unaided recall starts a real-time schedule. Recall the word again after 10 minutes, then a day after that success, then a week later. The third arc of each chapter waits for all assigned reading and vocabulary entries to pass those checks. Early practice cannot advance the clock. A miss restarts the sequence. The journal distinguishes immediate completion from week-later recall. When waiting for reviews, you can practice, explore or return later.
 
 Words come back after another 30 days and then every 90 days. Overdue words from earlier levels can appear alongside current lessons. After the ending, **星の復習** opens when words are due. Time intervals are scheduling choices, not a guarantee of retention.
 
@@ -44,7 +50,7 @@ The shared SQLite row `tera_lesson` saves after each answer. Revision checks rej
 
 **散歩 → 行き先** jumps to a shop, inn, courier, chest or gate. **レッスン** resumes the story. **冒険** opens a separate three-boss RPG-JS campaign. Two correct readings unlock a two-hit spell. **村** returns to town. This separate save (`tera_save`) keeps HP and battle XP independent. **冒険 → 練習場** opens the older bilingual trail.
 
-**English hint** reveals a word meaning and example translation, or a clue for a story decision. The Japanese controls and audio stay available. For testing, open [the preview](http://127.0.0.1:8765/?preview=1) or append `?preview=1` to the phone URL. Skip through questions, jump to any chapter, or switch exercise types. Preview answers are checked locally and leave lesson progress unchanged. **Resume lesson** returns to the saved position. Other features such as the separate battle campaign still use real saves.
+**English hint** reveals a word meaning and example translation, or a clue for a story decision. The Japanese controls and audio stay available. For testing, open [the preview](http://127.0.0.1:8765/?preview=1) or append `?preview=1` to the phone URL. Skip through questions, jump to any chapter, or switch exercise types. Open [vocabulary preview](http://127.0.0.1:8765/?preview=1&exercise=vocab) or the [story walkthrough](http://127.0.0.1:8765/?preview=1&scene=0) directly. The walkthrough has 11 stops in each arc. Use **Next scene**, **Back**, or the scene selector. The URL preserves the story position on refresh. Preview answers are checked locally and leave lesson progress unchanged. **Resume lesson** returns to the saved position. Other features such as the separate battle campaign still use real saves.
 
 ## Companion memory
 

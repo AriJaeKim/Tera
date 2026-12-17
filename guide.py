@@ -5,6 +5,7 @@ import json
 import time
 from typing import Literal
 import encounters
+import vocabulary
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from server import db, jp
@@ -17,6 +18,10 @@ router = APIRouter(prefix="/lesson")
 PLACES=[line.split("|") for line in (ROOT/"places.txt").read_text("utf8").splitlines()]
 GRAMMAR=[line.split("|") for line in (ROOT/"grammar.txt").read_text("utf8").splitlines()]
 assert len(GRAMMAR)==len(ARCS) and all(len(row)==7 for row in GRAMMAR)
+LISTENING=[line.split("|") for line in (ROOT/"listening.txt").read_text("utf8").splitlines()]
+ORDER=[line.split("|") for line in (ROOT/"order.txt").read_text("utf8").splitlines()]
+assert len(LISTENING)==len(ORDER)==len(ARCS)
+assert all(len(row)==7 for row in LISTENING) and all(len(row)==5 for row in ORDER)
 SCENES=json.loads((ROOT/"party.json").read_text("utf8"))
 assert len(SCENES)==len(ARCS)
 assert len(PLACES)==len(ARCS) and all(len(row)==9 for row in PLACES)
@@ -25,7 +30,8 @@ INTERVALS=(600,86400,604800,2592000,7776000)
 
 class Reply(BaseModel):
     rev: int = Field(ge=0)
-    text: str = Field(min_length=1,max_length=160)
+    text: str = Field(min_length=1,max_length=300)
+    lex_id: int | None = None
     skill: Literal["strike","ward","burst","potion"]="strike"
     assisted: bool = False
     spoken: bool = False
@@ -124,7 +130,9 @@ def scenario(s):
     history=[dict(speaker=SCENES[int(k)][0],line=SCENES[int(k)][1],
                   answer=SCENES[int(k)][2+v*2],reply=SCENES[int(k)][3+v*2]) for k,v in s["dialogue"].items()]
     retained=sum(rank>=3 for _,rank in s["calendar"].values())
-    return dict(retained=retained,finished=s["arc"]==len(ARCS),crew=members(s),history=history,visits=s.get("visits",{}),atlas=[row[0] for row in PLACES],
+    vocab_retained=len(s.get("vocab_later",[]))
+    vocab_seen=vocab_retained+sum(map(len,s.get("vocab_due",{}).values()))
+    return dict(vocab_seen=vocab_seen,vocab_retained=vocab_retained,vocab_total=len(vocabulary.BANK),retained=retained,finished=s["arc"]==len(ARCS),crew=members(s),history=history,visits=s.get("visits",{}),atlas=[row[0] for row in PLACES],
                 support=s["party"].get("support","mage"),fight=fight,place=place[0],objects=place[2:7:2],field=s["field"],
                 treasures=[row[7] for row in PLACES[:s["arc"]]],request=story["request"].replace("〇",fragment) if team else "",
                 reward=story["reward"].replace("〇",fragment) if team else "",
@@ -149,14 +157,31 @@ def trial_prompt(p,pending,cursor):
                 ask="もう一度、読めるかな？",trial=len(pending),due=date,credit=c.credits[-1] if c.credits else "")
 
 
+def skill_prompt(p,stage):
+    if stage==9:
+        speaker,text,ask,a,b,c,en=LISTENING[p["arc"]]
+        return dict(**p,stage=9,location="gate",word=a,jp=text,speaker=speaker,cue="▶ 聞く",ask=ask,
+                    hint=text,english=en,options=[a,b,c])
+    a,b,c,d,en=ORDER[p["arc"]]
+    return dict(**p,stage=10,location="gate",word=c,jp=a+b+c+d,cue="＿＿　＿＿　★　＿＿",
+                ask="文を作ろう。★ に入るのは？",hint=a+"　"+b+"　＿＿　"+d,english=en,options=[c,a,b,d])
+
+
 def prompt(s,review=False):
     p=scenario(s)
     story=STORY[p["arc"]]
     if p["finished"]:
+        lex=vocabulary.pending(s,time.time())
+        if review and lex:
+            i,rank,date=lex
+            return vocabulary.question(dict(p,lex_rank=rank,due=date),i,rank)
         due=sorted((date,w) for w,(date,_) in s["calendar"].items() if date<=time.time())
         if review and due:
             return trial_prompt(p,due,0)
-        return dict(**p,overdue=len(due),stage=4,location="gate",word="旅",jp=story["explain"],options=[])
+        heaps=[s.get("vocab_later",[]),*s.get("vocab_due",{}).values()]
+        now=time.time()
+        count=len(due)+sum(when<=now for heap in heaps for when,_,_ in heap)
+        return dict(**p,overdue=count,stage=4,location="gate",word="旅",jp=story["explain"],options=[])
     if str(s["arc"]) not in s["dialogue"]:
         who,line,a,_,b,_,en=SCENES[s["arc"]]
         return dict(**p,stage=6,location="gate",word=who,speaker=who,jp=line,ask="どうする？",
@@ -168,6 +193,13 @@ def prompt(s,review=False):
         return dict(**p,stage=5,location="gate",word=opts[step],jp=place[step*2+1],
                     ask="どこ？　上の絵をタッチしてね。",hint="「"+opts[step]+"」をさがしてね。",
                     english=place[-1],options=opts[step:]+opts[:step])
+    progress=s.get("comprehension",{}).get(str(s["arc"]),0)
+    if progress<2 and s["mission"]*3>=(1+progress)*len(ARCS[s["arc"]]):
+        return skill_prompt(p,9+progress)
+    lex=vocabulary.pending(s,time.time())
+    if lex:
+        i,rank,date=lex
+        return vocabulary.question(dict(p,lex_rank=rank,due=date),i,rank)
     # Two different uses of one construction, separated by half an arc.
     lesson=s.get("grammar",{}).get(str(s["arc"]),0)
     if lesson<2 and s["mission"]*4>=(1+2*lesson)*len(ARCS[s["arc"]]):
@@ -176,6 +208,10 @@ def prompt(s,review=False):
                     ask="〇に入るのは？",hint=row[5],english=row[6])
     if decide(s) and s["arc"]%3==2:
         pending=remaining(s)
+        lex=vocabulary.pending(s,time.time(),gate=True)
+        if lex and (not pending or lex[2]<min(pending)[0]):
+            i,rank,date=lex
+            return vocabulary.question(dict(p,lex_rank=rank,due=date),i,rank)
         if pending:
             return trial_prompt(p,sorted(pending),s.get("trial_cursor",0))
     if decide(s):
@@ -207,7 +243,7 @@ def next_mission(s):
     m=s["completed"]
     # Reserve space for first reviews, then revisit older memories when room remains.
     now=time.time()
-    due=sorted((s["calendar"].get(w,[0])[0]>now,interval>3,when,w)
+    due=sorted((interval>3,s["calendar"].get(w,[0])[0]>now,when,w)
                for w,(when,interval) in s["queue"].items()
                if LEVEL[w]>=5-chapter(s)//3 and (when<=m or s["calendar"].get(w,[now+1])[0]<=now))
     s["reviews"]=[item[-1] for item in due[:6]] if not gate(s) else []
@@ -231,7 +267,10 @@ def elapsed_review(s,now):
 def apply(s,answer):
     if answer.rev!=s["rev"]:
         raise HTTPException(409,"旅の記録が変わりました。")
-    p=prompt(s,review=bool(answer.trial_word))
+    submitted=time.time()
+    p=prompt(s,review=bool(answer.trial_word) or answer.lex_id is not None)
+    if p.get("lex_id")!=answer.lex_id:
+        raise HTTPException(409,"復習する言葉が変わりました。")
     if p["stage"]==4 or (p.get("trial") and answer.trial_word!=p["word"]):
         # An earlier word may have become due while a practice prompt was open.
         raise HTTPException(409,"復習する言葉が変わりました。")
@@ -247,6 +286,13 @@ def apply(s,answer):
         if s["arc"]==3:
             feedback+="　✦ シオンが仲間になった！"
         correct=True
+    elif stage==8:
+        correct,feedback=vocabulary.grade(s,p,answer,submitted,INTERVALS)
+    elif stage in (9,10):
+        correct=answer.text==p["word"]
+        feedback=p["jp"] if correct else p["hint"]
+        if correct and not answer.assisted:
+            s.setdefault("comprehension",{})[str(s["arc"])]=stage-8
     elif stage==7:
         correct=answer.text==p["word"]
         feedback=p["jp"].replace("〇",p["word"]) if correct else p["hint"]
@@ -312,11 +358,12 @@ def apply(s,answer):
                     remember(s,c.word,time.time())
                 del s["skills"][c.word]
             s["mission"]+=1
+            vocabulary.schedule(s)
             next_mission(s)
         elif s["rev"]%3==0:
             elapsed_review(s,time.time())
     s["rev"]+=1
-    if stage<4 or stage==7:
+    if stage<4 or stage>=7:
         s["learned" if correct else "missed"]+=1
     return dict(correct=correct,feedback=feedback,combat=combat,advanced=before!=(s["arc"],s["mission"]),next=prompt(s,review=p["finished"]))
 
@@ -330,7 +377,7 @@ def lesson(review: bool=False):
 @router.get("/preview")
 def preview(arc: int=0, mission: int=0, index: int=0, stage: int=0, scene: int | None=None):
     """Create a disposable prompt from the curriculum without opening a learner DB."""
-    if not 0<=arc<len(ARCS) or not 0<=mission<len(ARCS[arc]) or stage not in (0,1,2,3,5,6,7):
+    if not 0<=arc<len(ARCS) or not 0<=mission<len(ARCS[arc]) or stage not in (0,1,2,3,5,6,7,8,9,10):
         raise HTTPException(422,"Unknown scene")
     if scene is not None:
         # Party introduction, three landmarks, all five beats, decision and outcome.
@@ -346,7 +393,7 @@ def preview(arc: int=0, mission: int=0, index: int=0, stage: int=0, scene: int |
         mission=(len(ARCS[arc])+3)//4
         index=0
     team=ARCS[arc][mission]
-    if not 0<=index<len(team):
+    if stage!=8 and not 0<=index<len(team):
         raise HTTPException(422,"Unknown word")
     if stage==3 or scene==8:
         mission=len(ARCS[arc])
@@ -354,9 +401,23 @@ def preview(arc: int=0, mission: int=0, index: int=0, stage: int=0, scene: int |
            skills={c.word:3 if i<index else min(stage,2) if i==index else 0 for i,c in enumerate(team)},
            completed=sum(map(len,ARCS[:arc]))+mission)
     s["grammar"]={str(arc):0 if stage==7 else 2}
+    s["comprehension"]={str(arc):2}
+    if stage in (9,10):
+        return dict(**skill_prompt(scenario(s),stage),preview=True,index=index)
     if scene in (3,8):
         s["field"]=1 if scene==3 else 2
+    if stage==8:
+        tier=5-arc//3
+        pool=vocabulary.POOLS[tier]
+        count=sum(len(a) for a in ARCS[arc//3*3:arc//3*3+3])
+        start=sum(len(a) for a in ARCS[arc//3*3:arc])+mission
+        batch=pool[start*len(pool)//count:(start+1)*len(pool)//count]
+        if not 0<=index<len(batch):
+            raise HTTPException(422,"Unknown vocabulary entry")
+        s["vocab_batch"]=[batch[index]]
     p=prompt(s)
+    if stage==8:
+        p["batch_size"]=len(batch)
     if stage==6:
         p["replies"]=SCENES[arc][3:6:2]
     if scene in (2,4,5,6,7,10):

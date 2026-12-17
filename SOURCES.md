@@ -24,7 +24,9 @@ The story, chapter decisions, grammar prompts, party dialogue, N5 example bank a
 
 The third-party Japanese and English sentence pairs in the offline bank come from [ManyThings](https://www.manythings.org/anki/) and [Tatoeba](https://tatoeba.org/) under [CC BY 2.0 France](https://creativecommons.org/licenses/by/2.0/fr/). Each pair retains its sentence IDs and author credits. The journal credits the current example. The app uses the Japanese side and temporarily blanks targets for practice. Automatic token and reading matching may contain errors. No sentence-by-sentence human review has been performed.
 
-The committed bank is ready for offline use. For a reproducible rebuild, check out the pinned community lists under runtime/decks, place the [2026-02-13 sentence archive](https://www.manythings.org/anki/jpn-eng.zip) at runtime/jpn-eng.zip, and run `env/Scripts/python -X utf8 build_corpus.py`. The script checks the archive SHA-256 because the upstream URL changes. Keep the pinned ordering for existing saves. Changing the bank or mission boundaries requires a progress migration.
+[vocabulary.json](curriculum/vocabulary.json) contains all 8,131 rows from those same five MIT-licensed decks. Rebuild with `env/Scripts/python -X utf8 build_vocabulary.py` from the pinned checkout. Two kana-only entries use their expression where the source reading is empty. Keep the row order stable because progress refers to row numbers. The listening scripts, sentence-order prompts and introductory kana situations were written for Tera.
+
+The committed reading bank is ready for offline use. For a reproducible rebuild, check out the pinned community lists under runtime/decks, place the [2026-02-13 sentence archive](https://www.manythings.org/anki/jpn-eng.zip) at runtime/jpn-eng.zip, and run `env/Scripts/python -X utf8 build_corpus.py`. The script checks the archive SHA-256 because the upstream URL changes. Keep the pinned ordering for existing saves. Changing the bank or mission boundaries requires a progress migration.
 
 ## Character continuity and optional mature themes
 

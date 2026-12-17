@@ -7,6 +7,14 @@ from server import db
 from fastapi import HTTPException
 from syllabus import ARCS, WORDS, STORY, LEGACY
 
+for arc in range(15):
+    scenes=[guide.preview(arc=arc,scene=i) for i in range(11)]
+    assert [q["stage"] for q in scenes]==[6,5,4,5,4,4,4,4,5,3,4]
+    assert [q["jp"] for q in scenes if q["stage"]==4]==STORY[arc]["beats"]+[STORY[arc]["explain"]]
+    assert [q["field"] for q in scenes if q["stage"]==5]==[0,1,2]
+    for stage in (8,9,10):
+        q=guide.preview(arc=arc,stage=stage)
+        assert q["stage"]==stage and q["cue"]!=q["jp"]
 assert len(WORDS)==len({c.word for c in WORDS})
 assert all(c.word in ex for c in WORDS for ex in c.examples)
 assert all(s["request"].count("〇")==s["reward"].count("〇")==1 for s in STORY)
@@ -82,12 +90,30 @@ reviewed=set()
 previous=0
 tried_hint=False
 while s["arc"]<15:
-    assert s["rev"]<50000
+    assert s["rev"]<110000
     p=guide.prompt(s)
     stages.add(p["stage"])
     reviewed.update(s["reviews"])
     assert all(guide.LEVEL[c["word"]]>=int(p["tier"][1]) for c in p["team"])
     if p["stage"]==6:
+        text=p["options"][0]
+    elif p["stage"] in (9,10):
+        assert not answer(p["options"][1])["correct"]
+        assert answer(p["word"],assisted=True)["next"]["stage"]==p["stage"]
+        text=p["word"]
+    elif p["stage"]==8:
+        assert len(set(p["options"]))==3
+        if p["due"]>now:
+            before=guide.prompt(s)["vocab_retained"]
+            practice=answer(p["options"][0],lex_id=p["lex_id"])
+            assert practice["next"]["vocab_retained"]==before
+            now=p["due"]
+            continue
+        if not s.get("vocab_tested"):
+            assert not answer(p["options"][1],lex_id=p["lex_id"])["correct"]
+            assert guide.prompt(s)["vocab_seen"]==0
+            s["vocab_tested"]=True
+            continue
         text=p["options"][0]
     elif p["stage"]==7:
         assert not answer(p["options"][1])["correct"]
@@ -128,19 +154,23 @@ while s["arc"]<15:
                 assert s["completed"]==0
                 tried_hint=True
                 continue
-    result=answer(text,trial_word=p["word"] if p.get("trial") else None)
+    result=answer(text,lex_id=p.get("lex_id"),trial_word=p["word"] if p.get("trial") else None)
     assert result["correct"],p
     assert previous<=result["next"]["mastered"]<=previous+1
     previous=result["next"]["mastered"]
 assert all(rank>=3 for _,rank in s["calendar"].values()) and len(s["calendar"])==len(WORDS)
 assert s["grammar"]=={str(i):2 for i in range(15)}
 assert s["party"]["wins"]==s["completed"]
-assert len(reviewed)>len(WORDS)-30
-assert len(arcs)==15 and stages=={0,1,2,3,5,6,7} and previous==len(WORDS)
+assert len(reviewed)>len(WORDS)-30,len(reviewed)
+assert s["comprehension"]==s["grammar"]
+assert len(arcs)==15 and stages=={0,1,2,3,5,6,7,8,9,10} and previous==len(WORDS)
 assert s["completed"]==sum(map(len,ARCS)) and guide.prompt(s)["stage"]==4
 now+=91*86400
-assert guide.prompt(s)["overdue"]==len(WORDS)
+assert sorted(i for _,i,_ in s["vocab_later"])==list(range(8131))
+assert guide.prompt(s)["overdue"]==len(WORDS)+8131
 p=guide.prompt(s,review=True)
-assert answer(p["kana"],trial_word=p["word"])["next"]["trial"]==len(WORDS)-1
+assert p["stage"]==8
+assert answer(p["options"][0],lex_id=p["lex_id"])["next"]["stage"]==8
+assert guide.prompt(s)["overdue"]==len(WORDS)+8130
 assert guide.prompt(s)["stage"]==4
 print(len(WORDS),"words,",s["completed"],"missions,",len(reviewed),"distinct reviews,",s["rev"],"turns; all arcs passed")

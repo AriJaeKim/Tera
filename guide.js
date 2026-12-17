@@ -4,7 +4,7 @@ function lessonGuide(line,name,world,explore,react,roam){
   function leavePreview(){
     demo=false;
     const url=new URL(location.href);
-    for(const key of ["preview","arc","scene"])url.searchParams.delete(key);
+    for(const key of ["preview","arc","scene","exercise"])url.searchParams.delete(key);
     history.replaceState(null,"",url);
     start();
   }
@@ -26,6 +26,8 @@ function lessonGuide(line,name,world,explore,react,roam){
       if(signal.aborted)return;
       const url=new URL(location.href);
       url.searchParams.set("arc",p.arc);
+      if(scene===null&&p.stage===8)url.searchParams.set("exercise","vocab");
+      else url.searchParams.delete("exercise");
       if(scene===null)url.searchParams.delete("scene");
       else url.searchParams.set("scene",scene);
       history.replaceState(null,"",url);
@@ -43,6 +45,11 @@ function lessonGuide(line,name,world,explore,react,roam){
   }
   function skip(p){
     if(p.scene!=null)return storyStep(p,1);
+    if(p.stage===8){
+      if(p.index+1<p.batch_size)return preview(p.arc,p.mission,p.index+1,8);
+      if(p.mission+1<p.route[p.arc].missions)return preview(p.arc,p.mission+1,0,8);
+      return preview((p.arc+1)%p.route.length,0,0,8);
+    }
     if(p.stage>=3)return preview((p.arc+1)%p.route.length);
     const index=p.index;
     const size=p.team.length;
@@ -92,7 +99,8 @@ function lessonGuide(line,name,world,explore,react,roam){
     journal.replaceChildren();
     button(journal,"閉じる",()=>journal.close());
     element(journal,"h2","旅の記録");
-    element(journal,"p",p.mastered+" / "+p.total+" 語　·　"+p.completed+" 冊 完了");
+    element(journal,"p","語彙　"+p.vocab_seen+" / "+p.vocab_total+"　・　一週間後 "+p.vocab_retained);
+    element(journal,"p","読み　"+p.mastered+" / "+p.total+" 語　·　"+p.completed+" 冊 完了");
     element(journal,"p","一週間後の復習までできた言葉　"+p.retained+" / "+p.total+" 語");
     element(journal,"small","復習の目安　10分 → 1日 → 7日 → 30日 → 90日");
     element(journal,"p","① 聞く　② 読む　③ 思い出す");
@@ -141,7 +149,7 @@ function lessonGuide(line,name,world,explore,react,roam){
     stop();
     if(demo){
       const query=new URLSearchParams(location.search);
-      return preview(Number(query.get("arc")),0,0,0,query.get("scene"));
+      return preview(Number(query.get("arc")),0,0,query.get("exercise")==="vocab"?8:0,query.get("scene"));
     }
     session=new AbortController();
     const {signal}=session;
@@ -153,6 +161,8 @@ function lessonGuide(line,name,world,explore,react,roam){
       if(signal.aborted)return;
       const url=new URL(location.href);
       url.searchParams.set("arc",p.arc);
+      if(scene===null&&p.stage===8)url.searchParams.set("exercise","vocab");
+      else url.searchParams.delete("exercise");
       if(scene===null)url.searchParams.delete("scene");
       else url.searchParams.set("scene",scene);
       history.replaceState(null,"",url);
@@ -201,7 +211,7 @@ function lessonGuide(line,name,world,explore,react,roam){
     function progress(data){
       const arc=data.route[data.arc];
       banner.replaceChildren();
-      const label=data.scene!=null?"物語 "+(data.scene+1)+"/11":data.stage===7?"ことばの使い方":data.trial?"章の復習":data.stage===6?"出会い":data.stage===5?"探索 "+(data.field+1)+"/3":data.stage===4?"終章":data.stage===3?"分かれ道":"第"+(data.mission+1)+"巻 / "+arc.missions;
+      const label=data.scene!=null?"物語 "+(data.scene+1)+"/11":data.stage===9?"聴解":data.stage===10?"文の組み立て":data.stage===8?"語彙 "+data.vocab_seen+"/"+data.vocab_total:data.stage===7?"ことばの使い方":data.trial?"章の復習":data.stage===6?"出会い":data.stage===5?"探索 "+(data.field+1)+"/3":data.stage===4?"終章":data.stage===3?"分かれ道":"第"+(data.mission+1)+"巻 / "+arc.missions;
       const title=element(banner,"b",data.tier+"　"+data.title+"　"+label);
       title.lang="ja";
       const count=data.team.length?data.team.filter(c=>c.level===3).length+"/"+data.team.length+" ◆　":"";
@@ -241,8 +251,11 @@ function lessonGuide(line,name,world,explore,react,roam){
       type.add(new Option("Field quest",5));
       type.add(new Option("Party scene",6));
       type.add(new Option("Grammar",7));
+      type.add(new Option("Vocabulary",8));
+      type.add(new Option("Listening comprehension",9));
+      type.add(new Option("Sentence order",10));
       type.value=p.stage;
-      type.onchange=()=>preview(p.arc,p.stage===3?0:p.mission,p.index,Number(type.value));
+      type.onchange=()=>preview(p.arc,p.stage===3?0:p.mission,p.stage===8?0:p.index,Number(type.value));
       button(bar,"Next mission",()=>p.mission+1<p.route[p.arc].missions?
         preview(p.arc,p.mission+1):preview((p.arc+1)%p.route.length));
       button(bar,"Next chapter",()=>preview((p.arc+1)%p.route.length));
@@ -253,10 +266,10 @@ function lessonGuide(line,name,world,explore,react,roam){
     line.innerHTML='<strong></strong><p lang="ja"></p><small role="status"></small><div id="lesson-options"></div><div id="lesson-tools"></div>';
     const title=line.querySelector("strong"),phrase=line.querySelector("p"),status=line.querySelector("small");
     const choices=line.querySelector("#lesson-options"),tools=line.querySelector("#lesson-tools");
-    title.textContent=p.speaker||name+" · "+["聞く","読み方","思い出す","決断","旅の終わり","さがそう","","文法"][p.stage];
+    title.textContent=p.speaker||name+" · "+["聞く","読み方","思い出す","決断","旅の終わり","さがそう","","文法","語彙","聴解","文の組み立て"][p.stage];
     if(p.narration)title.textContent=p.finished?"旅の終わり":p.title;
     function sentence(){
-      if(p.stage>=3){phrase.textContent=p.jp;return;}
+      if(p.stage>=3){phrase.textContent=p.cue||p.jp;return;}
       const [before,after]=p.jp.split(p.word);
       phrase.replaceChildren(before);
       element(phrase,"mark",p.stage===0?"＿＿":p.word);
@@ -264,6 +277,7 @@ function lessonGuide(line,name,world,explore,react,roam){
     }
     sentence();
     status.textContent=p.ask||"おかえりなさい。";
+    if(p.stage===8&&p.due*1000>Date.now())status.textContent+="　練習 ・ 次の復習 "+new Date(p.due*1000).toLocaleString();
     if(p.trial){
       const due=new Date(p.due*1000);
       status.textContent+=due>Date.now()?"　次の復習 "+due.toLocaleString()+" ・ Practice until then":"　残り "+p.trial;
@@ -304,7 +318,7 @@ function lessonGuide(line,name,world,explore,react,roam){
       lock();
       state.audio?.pause();
       try{
-        const res=await fetch("/lesson",{method:"POST",signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({rev:p.rev,text,spoken,assisted,skill,trial_word:p.trial?p.word:null})});
+        const res=await fetch("/lesson",{method:"POST",signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({rev:p.rev,text,spoken,assisted,skill,lex_id:p.lex_id,trial_word:p.trial?p.word:null})});
         if(res.status===409)return start();
         if(!res.ok)throw Error();
         const {correct,next,feedback,advanced,combat}=await res.json();
@@ -373,10 +387,10 @@ function lessonGuide(line,name,world,explore,react,roam){
       choices.before(help);
       help.lang="en";
       help.hidden=true;
-      help.textContent=["Listen and choose the missing word.","Choose the reading.","Enter the reading in hiragana.","Story clue","","Tap a location.","Choose a reply.","Fill the gap."][p.stage]+" "+p.english;
+      help.textContent=["Listen and choose the missing word.","Choose the reading.","Enter the reading in hiragana.","Story clue","","Tap a location.","Choose a reply.","Fill the gap.","Choose the matching word or meaning.","Listen and answer.","Choose the third part of the sentence."][p.stage]+" "+p.english;
       const toggle=button(tools,"English hint",()=>{
         help.hidden=!help.hidden;
-        if(!help.hidden&&p.stage<3&&current===p)markHint();
+        if(!help.hidden&&(p.stage<3||p.stage>=8)&&current===p)markHint();
         toggle.textContent=help.hidden?"English hint":"Hide English";
       });
     }
@@ -390,7 +404,7 @@ function lessonGuide(line,name,world,explore,react,roam){
     }
     function playback(question){
       function listen(speed){
-        if(question&&[1,2].includes(p.stage)){
+        if(question&&[1,2,8,10].includes(p.stage)){
           markHint();
           status.textContent="音を聞いて練習しよう。あとでもう一度。";
         }
@@ -422,6 +436,7 @@ function lessonGuide(line,name,world,explore,react,roam){
     }
     playback(true);
     if(p.stage!==4)button(tools,"ヒント",()=>{
+      if(p.stage>=8)markHint();
       if(p.stage>=3){status.textContent=p.ask+"　"+p.hint;return;}
       if(p.stage>0)markHint();
       status.textContent=p.word+"（"+p.kana+"）　"+p.hint+(p.stage>0?"　練習中":"");
@@ -435,7 +450,7 @@ function lessonGuide(line,name,world,explore,react,roam){
   }
   function hint(){
     if(!current)return null;
-    if(current.stage===1||current.stage===2)markHint();
+    if([1,2,8,9,10].includes(current.stage))markHint();
     return [current.jp,current.kana?current.word+"（"+current.kana+"）　"+current.hint:current.hint||current.beat];
   }
   return {start,stop,active:()=>!!session,topic:()=>current,hint};

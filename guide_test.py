@@ -78,6 +78,12 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
     assert guide.lesson()["stage"]==5
     page.locator('[data-site="1"]').click()
     choose("次へ →")
+    assert guide.lesson()["stage"]==8
+    while guide.lesson()["stage"]==8:
+        choose(guide.lesson()["options"][0])
+        choose("次へ →")
+    expected_rev=guide.lesson()["rev"]
+    assert expected_rev>20
     assert "第2巻" in page.locator("#chapter-banner").inner_text()
     choose("散歩")
     choose("行き先")
@@ -94,7 +100,7 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
     page.locator("#town-link").click()
     page.locator("#town-link").click()
     page.wait_for_selector("#lesson-options button")
-    assert guide.lesson()["rev"]==20 and not errors,errors
+    assert guide.lesson()["rev"]==expected_rev and not errors,errors
     assert guide.lesson()["crew"]==["mage","scout"]
     page.goto(url.rstrip("/")+"/?preview=1")
     page.wait_for_selector("#preview-controls")
@@ -110,12 +116,12 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
     assert "rejects" in page.locator(".english-help").inner_text()
     page.get_by_text("Resume lesson",exact=True).click()
     page.wait_for_selector("#lesson-options button")
-    assert guide.lesson()["rev"]==20 and "第2巻" in page.locator("#chapter-banner").inner_text()
+    assert guide.lesson()["rev"]==expected_rev and "第2巻" in page.locator("#chapter-banner").inner_text()
     page.set_viewport_size({"width":360,"height":800})
     import json,sqlite3
     con=sqlite3.connect(db.DB_PATH)
     s=guide.load(con)
-    s.update(arc=14,grammar={"14":2},dialogue={"14":0},field=3,mission=len(guide.ARCS[-1]),completed=sum(map(len,guide.ARCS)))
+    s.update(arc=14,vocab_due={},comprehension={"14":2},grammar={"14":2},dialogue={"14":0},field=3,mission=len(guide.ARCS[-1]),completed=sum(map(len,guide.ARCS)))
     con.execute("update tera_lesson set data=? where id=1",(json.dumps(s),))
     con.commit()
     con.close()
@@ -128,6 +134,13 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
     choose("先へ進む →")
     assert "旅の終わり" in page.locator("#villager").inner_text()
     page.goto(url.rstrip("/")+"/?preview=1")
+    for stage in (9,10):
+        page.get_by_label("Exercise",exact=True).select_option(str(stage))
+        q=guide.preview(stage=stage)
+        page.locator("#villager p").filter(has_text=q["cue"]).wait_for()
+        assert q["jp"] not in page.locator("#villager p").inner_text()
+        choose(q["word"])
+        page.get_by_text("Correct!",exact=False).wait_for()
     page.get_by_label("Exercise",exact=True).select_option("7")
     choose(guide.GRAMMAR[0][2])
     page.get_by_text("Correct!",exact=False).wait_for()
