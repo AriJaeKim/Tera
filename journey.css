@@ -1,0 +1,59 @@
+#journey {
+  --pine:#1e5651; --leaf:#c8eedc; --ink:#213c37;
+  background:#fffef9; color:var(--ink); border:1px solid #d5ded3;
+  border-radius:22px; overflow:hidden; margin-bottom:20px; box-shadow:0 6px 18px #30564c0b;
+}
+.journey-head,#rewards {display:flex;align-items:center;gap:12px;justify-content:space-between;background:var(--pine);color:white;padding:18px 22px 6px}
+.journey-head b {font-size:1.12rem}
+#route-status{font-size:.78rem;color:var(--leaf)}
+#rewards {font-size:.84rem;padding:5px 22px 18px;flex-wrap:wrap;color:#e7f7ed}
+#rewards progress{flex:1;min-width:65px;max-width:230px;accent-color:#efb861;height:9px}
+#stops,#answers,#coach-tools,#after {display:flex;flex-wrap:wrap;gap:8px}
+#stops {background:#ecf2eb;padding:12px 20px}
+#journey button {font-weight:650;border-radius:12px;background:#fffef9;color:var(--pine);border:1px solid #ccddd4;min-height:44px;padding:9px 15px}
+#journey button[hidden]{display:none}
+#journey button:hover:enabled{border-color:#358377;box-shadow:0 0 0 2px #35837733}
+#journey button:disabled{opacity:.54;cursor:default}
+#journey #stops button{flex:1;font-size:.82rem;padding:5px;min-width:75px}
+#stops button[aria-pressed=true],#journey #say,#journey #advance{background:var(--pine);color:white}
+#mission{padding:18px 22px}
+.objective{font-size:.85rem;font-weight:650;color:#596e60}
+.question{display:flex;align-items:center;gap:20px;margin:12px 0 18px}
+.question strong{font-size:2.5rem;letter-spacing:.05em;line-height:1.4}
+.question p,#response {margin:4px 0 0;line-height:1.55}
+#answers button{flex:1;background:#e9f4ef;font-size:1.03rem;min-width:110px}
+#coach-tools,#after:not(:empty){margin-top:12px}
+#response{font-size:.93rem;margin-top:12px;color:#40574c}
+#mao small:last-child{font-size:.65rem;opacity:.8}
+#view-home #mao{margin-top:12px}
+@media(max-width:560px){
+  .journey-head,#rewards,#mission,#stops{padding-left:13px;padding-right:13px}
+  #journey button{padding:8px 11px}
+  #rewards{gap:6px;font-size:.76rem}
+  #rewards progress{max-width:70px}
+  #answers button{flex-basis:42%}
+  .question{gap:12px}
+  .question strong{font-size:2rem}
+  #view-home #mao canvas{height:145px}
+  #view-home #mao{gap:4px}
+  #coach-tools button{flex:auto}
+}
+#journey .sapling{width:51px;height:40px;flex:none}
+#journey[data-level="1"] .sprout,#journey:is([data-level="1"],[data-level="2"]) .fruit,#journey:not([data-level="4"]) .bloom{display:none}
+#home-stats .chip:first-child{display:none}
+#home-sub{color:#28665a;font-weight:600}
+@media(max-width:600px){
+  #view-home{padding-top:12px}
+  #home-stats{display:none}
+  #view-home #mao canvas{height:122px}
+  #view-home #mao{margin:8px 0 10px}
+  .journey-head{padding-top:10px}
+  #rewards{padding-top:0;padding-bottom:8px;display:grid;grid-template-columns:auto 1fr auto;column-gap:9px;row-gap:0}
+  #rewards .sapling{grid-area:1/1/3/2}
+  #rewards progress{grid-area:1/3;max-width:82px}
+  #rewards div:last-child{grid-column:2/4}
+  #stops{padding-block:8px}
+  #mission{padding-block:11px}
+  .question{margin:7px 0 10px}
+  #coach-tools{margin-top:8px}
+}

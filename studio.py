@@ -1,4 +1,6 @@
 import io, os, sys, wave, threading, json, subprocess
+from functools import lru_cache
+import requests
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -13,8 +15,12 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from server import main, db, tts, prompts
+import journey
+import colibri
+colibri.install()
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+app.include_router(journey.router)
 owner = dns = ""
 try:
     status = json.loads(subprocess.check_output(["tailscale","status","--json"], timeout=6))
@@ -37,11 +43,25 @@ async def private(request: Request, next_handler):
 def phone():
     return {"installed":bool(dns), "running":bool(owner), "url":"https://" + dns if owner else None}
 
+tts.ENGINES = {"vv": ("VOICEVOX", "http://127.0.0.1:50139")}
+voices = {"vv:8": "春日部つむぎ", "vv:2": "四国めたん", "vv:3": "ずんだもん",
+          "vv:10": "雨晴はう", "vv:14": "冥鳴ひまり"}
 lock = threading.Lock()
-def speak(text, voice="", speed=1, intonation=1):
+
+@lru_cache(maxsize=48)
+def neural(text, voice, speed, intonation):
+    return tts._vv_engine(tts.ENGINES["vv"][1], text, int(voice[3:]), speed, intonation)
+
+def speak(text, voice="vv:8", speed=1, intonation=1):
+    text = tts._clean(text)[:500] or "はい"
+    speed = max(.5, min(2., speed))
+    if voice in voices:
+        try:
+            return neural(text, voice, speed, max(0, min(2., intonation)))
+        except requests.RequestException:
+            pass
     with lock:
-        samples, rate = pyopenjtalk.tts(tts._clean(text)[:500] or "はい",
-                                        speed=max(.5,min(2.,speed)))
+        samples, rate = pyopenjtalk.tts(text, speed=speed)
     data = io.BytesIO()
     with wave.open(data,"wb") as w:
         w.setparams((1,2,rate,0,"NONE",""))
@@ -49,10 +69,10 @@ def speak(text, voice="", speed=1, intonation=1):
     return data.getvalue()
 
 tts.synthesize = speak
-tts.engine_up = lambda prefix: False
 main.llm.PREFERRED.insert(0, "qwen2.5:1.5b")
-tts.default_voice = lambda: "local:mei"
-tts.list_voices = lambda: [{"id":"local:mei","label":"Mei · Japanese","engine":"Open JTalk"}]
+tts.default_voice = lambda: "vv:8"
+tts.list_voices = lambda: [dict(id=k, label=v, engine="VOICEVOX") for k,v in voices.items()] + [
+    dict(id="local:mei", label="Mei", engine="Open JTalk")]
 original_prompt = prompts.tutor_system_prompt
 def tutor(profile, mode, *args):
     system = original_prompt(profile, mode, *args).replace("Kaiwa (カイワ)", "Mao (まお)")
@@ -65,7 +85,23 @@ prompts.tutor_system_prompt = tutor
 def home():
     html = (ROOT/"Kaiwa/web/index.html").read_text("utf8")
     scripts = "".join(f'<script src="/studio/{name}"></script>' for name in files)
+    for old, new in [("Kaiwa 会話", "Tera"), ("カイワ Kaiwa","まお先生"), ("カイワ","まお"),
+                     ('content="Kaiwa"', 'content="Tera"'), ("<span>Kaiwa</span>", "<span>Tera</span>"),
+                     ("with Kaiwa", "with Mao"), ("tutor, Kaiwa","tutor, Mao"),
+                     ("Welcome to Kaiwa","Welcome to Tera"), ("Kaiwa needs","Tera needs"),
+                     ("should Kaiwa call","should Mao call"), ("Kaiwa writes","Mao writes"),
+                     ("Kaiwa picks","Mao picks"), ("helps Kaiwa","helps Mao"),
+                     ("Ready to practice some Japanese?", "Tera · Japanese with Mao"),
+                     ('/static/manifest.json','/tera.webmanifest')]:
+        html = html.replace(old, new)
+    html = html.replace("</head>", '<link rel="stylesheet" href="/studio/journey.css"></head>')
     return HTMLResponse(html.replace("</body>",scripts+"</body>").replace("/static/app.js","/teacher.js"))
+
+@app.get("/tera.webmanifest")
+def manifest():
+    data = json.loads((ROOT/"Kaiwa/web/manifest.json").read_text("utf8"))
+    data.update(name="Tera — Japanese with Mao", short_name="Tera")
+    return Response(json.dumps(data), media_type="application/manifest+json")
 
 @app.get("/teacher.js")
 def teacher():
@@ -73,17 +109,25 @@ def teacher():
     a = js.index('    $("#health").innerHTML =')
     b = js.index("  } catch",a)
     js = js[:a] + """    $("#health").innerHTML = dot(h.llm_ready) + " " + llmLabel + "<br>" +
-      dot(h.whisper) + " Whisper<br>" + dot(true) + " Open JTalk";
+      dot(h.whisper) + " Whisper<br>" + dot(h.voicevox) + (h.voicevox ? " VOICEVOX" : " Open JTalk fallback");
 """ + js[b:]
+    js = js.replace("Kaiwa is ", "Mao is ").replace("カイワです", "まおです")
+    js = js.replace("カイワ Kaiwa","まお先生").replace("Kaiwa 会話","Tera").replace("Kaiwa (run.sh)","Tera (Start.cmd)").replace("Kaiwa runs", "Tera runs")
+    js = js.replace("v.silence >= 1200", "v.silence >= 850")
+    js = js.replace('state.audio.play().catch(() => {});','trackSpeech(state.audio); state.audio.play().catch(() => {});')
+    js = js.replace("call.audio.src = SILENT_WAV", "trackSpeech(call.audio); call.audio.src = SILENT_WAV")
+    js = js.replace('v.voices.some(x => x.engine === "AivisSpeech")', 'true')
     return Response(js,media_type="application/javascript")
 
 files = {"core.js":"VT/frontend/libs/live2dcubismcore.min.js",
          "pixi.js":"node_modules/pixi.js/dist/browser/pixi.min.js",
          "live.js":"node_modules/pixi-live2d-display/dist/cubism4.min.js",
-         "stage.js":"stage.js"}
+         "sound.js":"sound.js", "journey.js":"journey.js", "stage.js":"stage.js"}
 
 @app.get("/studio/{name}")
 def studio(name:str):
+    if name == "journey.css":
+        return FileResponse(ROOT/name)
     return FileResponse(ROOT/files[name]) if name in files else Response(status_code=404)
 
 @app.get("/cast")

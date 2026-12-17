@@ -17,66 +17,11 @@
   document.head.append(style);
   const status = stage.querySelector("small");
   const canvas = stage.querySelector("canvas");
-  const deck = [
-    ["電車","でんしゃ","train","電車で行きます。"],
-    ["駅","えき","station","駅はどこですか。"],
-    ["切符","きっぷ","ticket","切符を買います。"],
-    ["入口","いりぐち","entrance","入口はここです。"],
-    ["出口","でぐち","exit","出口はあちらです。"],
-    ["学校","がっこう","school","学校に着きました。"]
-  ];
-  const challenge = document.createElement("section");
-  challenge.style.cssText = "padding:16px;border:1px solid #decfbe;border-radius:16px;margin-bottom:16px";
-  $("#srs-banner").before(challenge);
   let react = () => {};
-  function quiz(i) {
-    const [word,reading,meaning,example] = deck[i];
-    challenge.innerHTML = `<small>TRAIN TRIP · ${i+1} / ${deck.length}</small>
-      <h3>How do you read ${word}?</h3><div class="grade-row" style="flex-wrap:wrap"></div><p aria-live="polite"></p>`;
-    const feedback = challenge.querySelector("p");
-    const choices = [reading,deck[(i+1)%deck.length][1],deck[(i+3)%deck.length][1]];
-    choices.splice(Math.floor(Math.random()*3),0,choices.shift());
-    for (const answer of choices) {
-      const button = document.createElement("button");
-      button.className = "btn small";
-      button.style.cssText = "background:#245c59;color:white;padding:9px 11px";
-      button.textContent = answer;
-      challenge.querySelector("div").append(button);
-      button.onclick = () => {
-        if (answer !== reading) {
-          button.disabled = true;
-          feedback.textContent = `Try again. ${word} means “${meaning}”.`;
-          react("sadness");
-          return;
-        }
-        react("joy");
-        playTTS(example,1);
-        challenge.querySelector("div").remove();
-        feedback.textContent = `${word} · ${reading} · ${meaning}　${example} `;
-        const save = document.createElement("button");
-        save.className = "btn small";
-        save.textContent = "Save for review";
-        save.onclick = async () => {
-          save.disabled = true;
-          try {
-            const {vocab} = await api.get("/api/vocab");
-            if (!vocab.some(v => v.word === word)) {
-              const result = await api.post("/api/vocab",{word,reading,meaning,example});
-              if (!result.id) throw Error();
-            }
-            save.textContent = "Saved";
-            refreshDueBadge();
-          } catch { save.disabled = false; save.textContent = "Retry save"; }
-        };
-        const next = document.createElement("button");
-        next.className = "btn small";
-        next.textContent = i+1 === deck.length ? "Play again" : "Next →";
-        next.onclick = () => quiz((i+1)%deck.length);
-        challenge.append(save, " ", next);
-      };
-    }
-  }
-  quiz(0);
+  const challenge = adventure(mood => react(mood));
+  const credit = document.createElement("small");
+  stage.lastElementChild.append(credit);
+  let previousVoice;
   const slots = ["#call-overlay","#view-chat","#view-review","#view-home"];
   function place() {
     const view = slots.find(s => !$(s).classList.contains("hidden"));
@@ -100,7 +45,7 @@
     app.stage.addChild(model);
     react = mood => model.expression(actor.emotionMap[mood]);
     canvas.onclick = () => react("joy");
-    let mood;
+    let mood, mouth = 0;
     model.internalModel.on("beforeModelUpdate", () => {
       const audio = call.active ? call.audio : state.audio;
       const speaking = audio && !audio.paused && !audio.ended;
@@ -110,8 +55,15 @@
         react(mood);
         status.textContent = speaking ? "Speaking…" : state.busy ? "Thinking…" : "Ready to practice?";
       }
-      if (speaking) model.internalModel.coreModel.setParameterValueById("ParamMouthOpenY",
-        .15 + .65 * Math.abs(Math.sin(audio.currentTime*15)));
+      const voice = state.settings?.voice || "vv:8";
+      if (voice !== previousVoice) {
+        previousVoice = voice;
+        const names = {"vv:8":"春日部つむぎ","vv:2":"四国めたん","vv:3":"ずんだもん","vv:10":"雨晴はう","vv:14":"冥鳴ひまり"};
+        credit.textContent = names[voice] ? "VOICEVOX:" + names[voice] : "Open JTalk";
+      }
+      mouth += ((speaking ? mouthLevel(audio) : 0) - mouth) * .65;
+      model.internalModel.coreModel.setParameterValueById("ParamMouthOpenY", mouth);
+      canvas.dataset.mouth = mouth.toFixed(2);
     });
     document.addEventListener("click", e => {
       const grade = e.target.closest("#grades button");
