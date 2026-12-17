@@ -60,6 +60,23 @@ with sync_playwright() as pw:
     page.wait_for_function("location.search.includes('scene=12')")
     scenes.select_option("16")
     page.locator("#villager p").filter(has_text="あの糸の魚").wait_for()
+    for arc in (3,4,5):
+        page.goto(f"http://127.0.0.1:8765/?preview=1&arc={arc}&scene=11")
+        scenes.wait_for()
+        assert scenes.locator("option").count()==39 and scenes.input_value()=="11"
+        options=page.locator("#lesson-options button")
+        assert options.count()==2
+        prompt=page.locator("#villager small[role=status]")
+        options.first.click()
+        first=prompt.inner_text()
+        options.last.click()
+        assert prompt.inner_text()!=first
+        scenes.select_option("38")
+        page.wait_for_function("new URL(location.href).searchParams.get('scene')==='38'")
+        assert page.evaluate("document.body.scrollWidth<=innerWidth")
+        page.get_by_text("Next scene →",exact=True).click()
+        page.wait_for_selector(".landmark:visible")
+        assert scenes.input_value()=="8"
     assert len(names)==15 and not errors,errors
     browser.close()
 print("All 15 regions rendered, interactive field targets, chapter tiers and preview isolation passed")

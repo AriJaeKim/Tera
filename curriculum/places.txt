@@ -1,9 +1,9 @@
 星川の大橋|川の魚を見よう。|魚|あの人に手紙を出そう。|ポスト|右の店の前で待とう。|右の店|星のかぎ|Find the fish, mail a letter, then visit the shop on the right.
 朝の森|朝ごはんを食べよう。|パン|青いびんをとってね。|青い薬|おじいさんの家を見よう。|小さな家|森の手紙|Eat breakfast, take the blue medicine and find the cottage.
 月の丘|夜の空を見よう。|月|ユイに手紙を書こう。歌がいるよ。|ユイ|白いはこの紙を読もう。|白い箱|古い地図|Look at the moon, write to Yui, then read the note on the white box.
-迷いの竹林|高い音が聞こえるね。|鈴|赤いしるしを見つけよう。|赤い布|二本の竹の間を通って。|竹の門|道の鈴|Follow the ringing, the red cloth and the bamboo gate.
-風待ちの港|風の強さを調べよう。|旗|船が流れないようにしよう。|ロープ|風がやんだよ。乗って。|渡し船|船の切符|Check the wind flag, secure the rope and board the ferry.
-岬の灯台|暗い階段を照らして。|ランプ|祖母の言葉を読もう。|手紙|海の向こうまで光を届けよう。|灯台|灯のしずく|Find a lamp, read the letter and light the lighthouse.
+迷いの竹林|高い音が聞こえるね。|鈴|赤いしるしを見つけよう。|赤い布|竹の門で鈴の音を聞こう。|竹の門|道の鈴|Follow the ringing, find the red cloth and listen at the bamboo gate.
+風待ちの港|風の強さを調べよう。|旗|船が流れないようにしよう。|ロープ|船の決まりを読もう。|渡し船|船の切符|Check the wind flag, secure the rope and find the ferry rules.
+岬の灯台|暗い階段を照らして。|ランプ|手紙をさがそう。|手紙|灯台の上で手紙を読もう。|灯台|灯のしずく|Find a lamp, find the letter and read it at the top.
 霧の市場|赤い店の話を聞こう。|赤い店|青い服の商人を訪ねよう。|青い店|証拠の印がついた道具を調べて。|白いびん|橋の印|Visit the red and blue stalls, then inspect the white bottle.
 夜の図書館|昔の記録を棚から出そう。|本棚|破れた紙の続きを探して。|切れ端|明かりを近づけて文字を読もう。|ろうそく|失われた一頁|Check the shelf, recover the scrap and bring a candle.
 影の谷橋|顔を隠した人物に声をかけよう。|橋守|彼の記憶にある物を見せよう。|宿の鍵|谷へ続く道を開こう。|鎖|影の通行証|Talk to the keeper, show the key, then release the chain.

@@ -12,16 +12,22 @@ def read_rows(name):
 
 
 BOOKS={}
-for arc,name in enumerate(("bridge","forest","moon")):
+for arc,name in enumerate(("bridge","forest","moon","bamboo","ferry","lighthouse")):
     rows=read_rows(name)
     if len(rows)!=len(ARCS[arc]):
         raise ValueError(f"Expected one scene per volume in {name}")
     BOOKS[arc]=dict(enumerate(rows,1))
-for arc,row in enumerate(read_rows("echoes"),3):
+for arc,row in enumerate(read_rows("echoes"),6):
     BOOKS[arc]={len(ARCS[arc])//2:row}
 
 # Recall the player's actions, not just the companion's previous line.
 CALLBACKS={
+    "3:21":("3:5","あの小さい指のあと、この竹にも付いてるよ。","米にさわらなくてよかった。ここまで続いてたよ。"),
+    "3:27":("3:19","あなたの百一歩目の足あとも、もう消えています。","命令書の赤い印が、霧でにじんできました。"),
+    "4:22":("4:9","ハンカチのおかげで、切符の星の穴はきれいなままだよ。","ランプで乾かした切符、まだ少し温かいんだ。"),
+    "4:26":("4:19","さっき一緒に水に手を入れたとき、ぼくの手、ふるえてたよね。","さっき後ろにいてくれたから、今度は一人で波を見られたよ。"),
+    "5:18":("5:8","切った糸は、しおりにしています。","ほどいた糸は、まだ指に巻いています。"),
+    "5:20":("5:12","壊したかぎ、まだポケットにあるんだ。","手についた油、まだ落ちないんだ。"),
     "0:6":("0:1","手紙の中の魚、ぼくが小さいときにかいたんだ。","あの糸の魚、父の手はとても早かったよ。"),
     "0:16":("0:15","あの子に紙をあげてよかったね。","いっしょに作った船、まだ二つとも見えるよ。"),
     "0:26":("0:12","さっきの電話みたいに、二回たたいてみようか。","電話でぼくの名前を言ったら、だれかが聞いてたね。"),
@@ -43,6 +49,15 @@ def key(arc,volume):
     return f"{arc}:{volume}"
 
 
+# Readings for story-specific terms in the N4 dialogue. Keep the spoken line clean.
+N4_READINGS={
+    "竹林":"ちくりん","鈴":"すず","霧":"きり","命令":"めいれい","剣":"けん",
+    "隊長":"たいちょう","半音":"はんおん","船頭":"せんどう","灯台":"とうだい",
+    "待合所":"まちあいじょ","網":"あみ","味噌":"みそ","鐘":"かね","隅":"すみ",
+    "小刀":"こがたな","町長":"ちょうちょう","封":"ふう","祖母":"そぼ","切符":"きっぷ",
+}
+
+
 def episode(arc,volume,log):
     row=BOOKS[arc].get(volume)
     if not row:
@@ -52,8 +67,12 @@ def episode(arc,volume,log):
     trigger=CALLBACKS.get(event)
     if trigger and trigger[0] in log:
         line=trigger[1+log[trigger[0]]]+"　"+line
+    hint="どちらでもいいよ。"
+    if 3<=arc<=5:
+        text=line+a+b
+        hint+="　"+"　".join(f"{word}（{kana}）" for word,kana in N4_READINGS.items() if word in text)
     return dict(stage=11,location="gate",event=event,speaker=speaker,word=speaker,jp=line,
-                ask="どう答える？",options=[a,b],replies=[left,right],english=en,hint="どちらでもいいよ。")
+                ask="どう答える？",options=[a,b],replies=[left,right],english=en,hint=hint.rstrip())
 
 
 def history(log,limit=None):
