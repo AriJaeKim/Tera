@@ -27,6 +27,7 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
         req=route.request
         route.fulfill(json=guide.lesson() if req.method=="GET" else guide.reply(guide.Reply(**req.post_data_json)))
     page.route("**/lesson",lesson)
+    page.route("**/lesson/journal",lambda route:route.fulfill(json=guide.journal()))
     page.goto(url)
     page.wait_for_selector("#lesson-options button")
     page.wait_for_selector("#town-portrait canvas[data-ready]")
@@ -78,12 +79,24 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
     assert guide.lesson()["stage"]==5
     page.locator('[data-site="1"]').click()
     choose("次へ →")
+    episode=guide.lesson()
+    assert episode["stage"]==11 and episode["speaker"]=="レン"
+    page.reload()
+    page.wait_for_selector("#lesson-options button")
+    choose(episode["options"][1])
+    page.get_by_text(episode["replies"][1],exact=True).wait_for()
+    choose("次へ →")
     assert guide.lesson()["stage"]==8
     while guide.lesson()["stage"]==8:
         choose(guide.lesson()["options"][0])
         choose("次へ →")
     expected_rev=guide.lesson()["rev"]
     assert expected_rev>20
+    page.get_by_role("button",name="旅の記録",exact=True).click()
+    page.get_by_text("旅の会話 ・ 1",exact=True).click()
+    page.locator("#roadbook summary").first.click()
+    page.locator("#roadbook").get_by_text(episode["replies"][1],exact=True).wait_for()
+    page.locator("#roadbook").get_by_text("閉じる",exact=True).click()
     assert "第2巻" in page.locator("#chapter-banner").inner_text()
     choose("散歩")
     choose("行き先")

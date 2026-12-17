@@ -5,6 +5,7 @@ import json
 import time
 from typing import Literal
 import encounters
+import episodes
 import vocabulary
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -130,9 +131,11 @@ def scenario(s):
     history=[dict(speaker=SCENES[int(k)][0],line=SCENES[int(k)][1],
                   answer=SCENES[int(k)][2+v*2],reply=SCENES[int(k)][3+v*2]) for k,v in s["dialogue"].items()]
     retained=sum(rank>=3 for _,rank in s["calendar"].values())
+    log=s.get("episodes",{})
+    history.extend(episodes.history(log,limit=3))
     vocab_retained=len(s.get("vocab_later",[]))
     vocab_seen=vocab_retained+sum(map(len,s.get("vocab_due",{}).values()))
-    return dict(vocab_seen=vocab_seen,vocab_retained=vocab_retained,vocab_total=len(vocabulary.BANK),retained=retained,finished=s["arc"]==len(ARCS),crew=members(s),history=history,visits=s.get("visits",{}),atlas=[row[0] for row in PLACES],
+    return dict(conversations=len(log),vocab_seen=vocab_seen,vocab_retained=vocab_retained,vocab_total=len(vocabulary.BANK),retained=retained,finished=s["arc"]==len(ARCS),crew=members(s),history=history,visits=s.get("visits",{}),atlas=[row[0] for row in PLACES],
                 support=s["party"].get("support","mage"),fight=fight,place=place[0],objects=place[2:7:2],field=s["field"],
                 treasures=[row[7] for row in PLACES[:s["arc"]]],request=story["request"].replace("〇",fragment) if team else "",
                 reward=story["reward"].replace("〇",fragment) if team else "",
@@ -187,6 +190,12 @@ def prompt(s,review=False):
         return dict(**p,stage=6,location="gate",word=who,speaker=who,jp=line,ask="どうする？",
                     english=en,hint="どちらでもいいよ。",options=[a,b])
     step=s["field"]
+    # Let Ren join at the mailbox before his first conversation.
+    log=s.get("episodes",{})
+    if step>=2 and not s.get('preview') and episodes.key(s["arc"],s["mission"]) not in log:
+        event=episodes.episode(s["arc"],s["mission"],log)
+        if event:
+            return dict(**p,**event)
     if step<3 and (step==0 or step==1 and s["mission"]>=1 or gate(s)):
         place=PLACES[p["arc"]]
         opts=p["objects"]
@@ -286,6 +295,13 @@ def apply(s,answer):
         if s["arc"]==3:
             feedback+="　✦ シオンが仲間になった！"
         correct=True
+    elif stage==11:
+        if answer.text not in p["options"]:
+            raise HTTPException(422,"選んでください。")
+        choice=p["options"].index(answer.text)
+        s.setdefault("episodes",{})[p["event"]]=choice
+        feedback=p["replies"][choice]
+        correct=True
     elif stage==8:
         correct,feedback=vocabulary.grade(s,p,answer,submitted,INTERVALS)
     elif stage in (9,10):
@@ -363,7 +379,7 @@ def apply(s,answer):
         elif s["rev"]%3==0:
             elapsed_review(s,time.time())
     s["rev"]+=1
-    if stage<4 or stage>=7:
+    if stage<4 or stage in (7,8,9,10):
         s["learned" if correct else "missed"]+=1
     return dict(correct=correct,feedback=feedback,combat=combat,advanced=before!=(s["arc"],s["mission"]),next=prompt(s,review=p["finished"]))
 
@@ -374,6 +390,12 @@ def lesson(review: bool=False):
         return prompt(load(c),review)
 
 
+@router.get("/journal")
+def journal():
+    with closing(db._conn()) as c, c:
+        return list(episodes.history(load(c).get("episodes",{})))
+
+
 @router.get("/preview")
 def preview(arc: int=0, mission: int=0, index: int=0, stage: int=0, scene: int | None=None):
     """Create a disposable prompt from the curriculum without opening a learner DB."""
@@ -381,9 +403,9 @@ def preview(arc: int=0, mission: int=0, index: int=0, stage: int=0, scene: int |
         raise HTTPException(422,"Unknown scene")
     if scene is not None:
         # Party introduction, three landmarks, all five beats, decision and outcome.
-        if not 0<=scene<=10:
+        if scene not in episodes.walkthrough(arc):
             raise HTTPException(422,"Unknown story scene")
-        stage=(6,5,0,5,0,0,0,0,5,3,3)[scene]
+        stage=(6,5,0,5,0,0,0,0,5,3,3)[scene] if scene<=10 else 11
         section={2:0,4:1,5:2,6:3,7:4}.get(scene,0)
         mission=(len(ARCS[arc])*section+4)//5
         if scene==3:
@@ -400,12 +422,19 @@ def preview(arc: int=0, mission: int=0, index: int=0, stage: int=0, scene: int |
     s=dict(arc=arc,mission=mission,dialogue={} if stage==6 else {str(arc):0},calendar={},party=encounters.party(),rev=0,learned=0,missed=0,reviews=[],last={},field=0 if stage==5 else 3,
            skills={c.word:3 if i<index else min(stage,2) if i==index else 0 for i,c in enumerate(team)},
            completed=sum(map(len,ARCS[:arc]))+mission)
+    if scene is not None:
+        s["field"]=0 if scene in (0,1,2) else 1 if scene==3 else 2 if scene!=10 and scene!=9 else 3
     s["grammar"]={str(arc):0 if stage==7 else 2}
     s["comprehension"]={str(arc):2}
     if stage in (9,10):
         return dict(**skill_prompt(scenario(s),stage),preview=True,index=index)
-    if scene in (3,8):
-        s["field"]=1 if scene==3 else 2
+    s["preview"]=True
+    if stage==11:
+        volume=scene-10
+        s.update(mission=volume,completed=sum(map(len,ARCS[:arc]))+volume,skills={})
+        event=episodes.episode(arc,volume,{})
+        return dict(**scenario(s),**event,preview=True,index=0,
+                    callback=episodes.CALLBACKS.get(event["event"]),scene=scene,order=episodes.walkthrough(arc))
     if stage==8:
         tier=5-arc//3
         pool=vocabulary.POOLS[tier]
@@ -425,7 +454,7 @@ def preview(arc: int=0, mission: int=0, index: int=0, stage: int=0, scene: int |
         p.update(stage=4,jp=STORY[arc]["explain"] if outcome else p["beat"],
                  ask="✦ "+PLACES[arc][7] if outcome else STORY[arc]["title"],options=[],
                  english="",credit="",kana_context="",narration=True,finished=outcome and arc==len(ARCS)-1)
-    return dict(**p,preview=True,index=index,scene=scene)
+    return dict(**p,preview=True,index=index,scene=scene,order=episodes.walkthrough(arc))
 
 
 class Camp(BaseModel):

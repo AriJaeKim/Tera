@@ -1,7 +1,9 @@
 function lessonGuide(line,name,world,explore,react,roam){
   let session,current,assisted=false;
+  const previewChoices=new Map();
   let demo=new URLSearchParams(location.search).get("preview")==="1";
   function leavePreview(){
+    previewChoices.clear();
     demo=false;
     const url=new URL(location.href);
     for(const key of ["preview","arc","scene","exercise"])url.searchParams.delete(key);
@@ -25,6 +27,9 @@ function lessonGuide(line,name,world,explore,react,roam){
       const p=await res.json();
       if(signal.aborted)return;
       const url=new URL(location.href);
+      if(p.callback&&previewChoices.has(p.callback[0])){
+        p.jp=p.callback[1+previewChoices.get(p.callback[0])]+"　"+p.jp;
+      }
       url.searchParams.set("arc",p.arc);
       if(scene===null&&p.stage===8)url.searchParams.set("exercise","vocab");
       else url.searchParams.delete("exercise");
@@ -39,9 +44,13 @@ function lessonGuide(line,name,world,explore,react,roam){
     }
   }
   function storyStep(p,delta){
-    const position=p.arc*11+p.scene+delta;
-    if(position>=p.route.length*11)return preview(0,0,0,0,0);
-    if(position>=0)return preview(Math.floor(position/11),0,0,0,position%11);
+    const next=p.order.indexOf(p.scene)+delta;
+    if(next===p.order.length){
+      if(p.finished)previewChoices.clear();
+      return preview((p.arc+1)%p.route.length,0,0,0,0);
+    }
+    if(next<0)return preview(p.arc-1,0,0,0,10);
+    return preview(p.arc,0,0,0,p.order[next]);
   }
   function skip(p){
     if(p.scene!=null)return storyStep(p,1);
@@ -95,6 +104,14 @@ function lessonGuide(line,name,world,explore,react,roam){
     overlay.replaceChildren();
     journal.close();
   }
+  function partyVoice(speaker,text,speed){
+    const voice={"レン":"vv:3","シオン":"vv:2","ユイ":"vv:14"}[speaker];
+    if(!voice)return playTTS(text,speed);
+    state.audio?.pause();
+    state.audio=new Audio("/api/tts?"+new URLSearchParams({voice,text,speed}));
+    state.audio.sidekick=true;
+    state.audio.play().catch(()=>{});
+  }
   function book(p){
     journal.replaceChildren();
     button(journal,"閉じる",()=>journal.close());
@@ -118,7 +135,27 @@ function lessonGuide(line,name,world,explore,react,roam){
     if(p.arc>=8)element(journal,"p","橋守 ・ 洪水の夜から、橋を渡る人の名前を一人ずつ覚えてきた。");
     if(p.arc>=11)element(journal,"p","レンの父 ・ 自ら記憶の運び手を志願した。息子には一通の手紙を残した。");
     if(p.arc>=12)element(journal,"p","シオンの兄 ・ 逃げる人々の足取りを隠すため、自分の地図に嘘を描いた。");
-    for(const event of p.history){
+    if(p.conversations){
+      const notes=element(journal,"section","");
+      const load=button(notes,"旅の会話 ・ "+p.conversations,async()=>{
+        load.disabled=true;
+        try{
+          const res=await fetch("/lesson/journal",{signal:session.signal});
+          if(!res.ok)throw Error();
+          const entries=await res.json();
+          for(const e of entries.reverse()){
+            const item=element(notes,"details","");
+            element(item,"summary",p.route[e.arc].title+" ・ "+e.volume+" ・ "+e.speaker);
+            element(item,"p",e.line);
+            element(item,"p","「"+e.answer+"」");
+            element(item,"p",e.reply);
+            button(item,"♪",()=>partyVoice(e.speaker,e.reply,1));
+          }
+          load.remove();
+        }catch{load.disabled=false;}
+      });
+    }
+    for(const event of p.history.filter(e=>!e.volume)){
       const entry=element(journal,"details","");
       element(entry,"summary",event.speaker+" ・ "+event.line);
       element(entry,"p","「"+event.answer+"」");
@@ -160,6 +197,9 @@ function lessonGuide(line,name,world,explore,react,roam){
       const p=await res.json();
       if(signal.aborted)return;
       const url=new URL(location.href);
+      if(p.callback&&previewChoices.has(p.callback[0])){
+        p.jp=p.callback[1+previewChoices.get(p.callback[0])]+"　"+p.jp;
+      }
       url.searchParams.set("arc",p.arc);
       if(scene===null&&p.stage===8)url.searchParams.set("exercise","vocab");
       else url.searchParams.delete("exercise");
@@ -211,7 +251,7 @@ function lessonGuide(line,name,world,explore,react,roam){
     function progress(data){
       const arc=data.route[data.arc];
       banner.replaceChildren();
-      const label=data.scene!=null?"物語 "+(data.scene+1)+"/11":data.stage===9?"聴解":data.stage===10?"文の組み立て":data.stage===8?"語彙 "+data.vocab_seen+"/"+data.vocab_total:data.stage===7?"ことばの使い方":data.trial?"章の復習":data.stage===6?"出会い":data.stage===5?"探索 "+(data.field+1)+"/3":data.stage===4?"終章":data.stage===3?"分かれ道":"第"+(data.mission+1)+"巻 / "+arc.missions;
+      const label=data.scene!=null?"物語 "+(data.order.indexOf(data.scene)+1)+"/"+data.order.length:data.stage===11?"第"+data.mission+"巻 ・ 会話":data.stage===9?"聴解":data.stage===10?"文の組み立て":data.stage===8?"語彙 "+data.vocab_seen+"/"+data.vocab_total:data.stage===7?"ことばの使い方":data.trial?"章の復習":data.stage===6?"出会い":data.stage===5?"探索 "+(data.field+1)+"/3":data.stage===4?"終章":data.stage===3?"分かれ道":"第"+(data.mission+1)+"巻 / "+arc.missions;
       const title=element(banner,"b",data.tier+"　"+data.title+"　"+label);
       title.lang="ja";
       const count=data.team.length?data.team.filter(c=>c.level===3).length+"/"+data.team.length+" ◆　":"";
@@ -237,7 +277,8 @@ function lessonGuide(line,name,world,explore,react,roam){
       if(p.scene!=null){
         const scenes=element(bar,"select","");
         scenes.setAttribute("aria-label","Story scene");
-        ["Party","Landmark 1","Story 1","Landmark 2","Story 2","Story 3","Story 4","Story 5","Landmark 3","Decision","Outcome"].forEach((name,i)=>scenes.add(new Option((i+1)+" · "+name,i)));
+        const labels=["Party","Landmark 1","Story 1","Landmark 2","Story 2","Story 3","Story 4","Story 5","Landmark 3","Decision","Outcome"];
+        p.order.forEach((id,i)=>scenes.add(new Option((i+1)+" · "+(labels[id]||"Conversation "+(id-10)),id)));
         scenes.value=p.scene;
         scenes.onchange=()=>preview(p.arc,0,0,0,Number(scenes.value));
         button(bar,"← Back",()=>storyStep(p,-1)).disabled=p.arc===0&&p.scene===0;
@@ -304,9 +345,10 @@ function lessonGuide(line,name,world,explore,react,roam){
     async function answer(text,spoken=false){
       if(!text.trim()||locked&&!spoken)return;
       if(p.preview){
-        const correct=p.stage===6||p.stage>=3&&p.options[0]===text||p.stage<3&&[p.word,p.kana,p.jp,p.reading].includes(text.trim());
+        const correct=p.replies||p.stage>=3&&p.options[0]===text||p.stage<3&&[p.word,p.kana,p.jp,p.reading].includes(text.trim());
         status.textContent=(correct?"Correct! ":"Try again. ")+p.english;
         if(p.replies){
+          if(p.event)previewChoices.set(p.event,p.options.indexOf(text));
           status.textContent=p.replies[p.options.indexOf(text)];
           partyVoice(p.speaker,status.textContent,1);
         }
@@ -331,7 +373,7 @@ function lessonGuide(line,name,world,explore,react,roam){
         if(p.stage<3&&!advanced)hud(next);
         if(combat)overlay.querySelector("article")?.animate([{transform:"translateX(-10px)",filter:"brightness(2)"},{transform:"translateX(0)"}],{duration:330});
         phrase.textContent=p.jp;
-        title.textContent=p.stage===6?p.speaker:advanced?(p.stage===3?(p.arc%3===2?"✦ "+p.tier+" クリア！":"✦ 旅の宝物！"):"✦ 一巻、完成！"):correct?"正解！":"もう一度やってみよう。";
+        title.textContent=p.stage===6||p.stage===11?p.speaker:advanced?(p.stage===3?(p.arc%3===2?"✦ "+p.tier+" クリア！":"✦ 旅の宝物！"):"✦ 一巻、完成！"):correct?"正解！":"もう一度やってみよう。";
         status.textContent=(combat?combat+" ・ ":"")+feedback+(correct&&assisted?"　今度はヒントなしで！":"");
         choices.replaceChildren();
         tools.replaceChildren();
@@ -344,7 +386,7 @@ function lessonGuide(line,name,world,explore,react,roam){
         }
         button(choices,advanced?"先へ進む →":"次へ →",()=>show(next));
         playback(false);
-        partyVoice(p.speaker,p.stage===6||p.stage===7?feedback:p.jp,1);
+        partyVoice(p.speaker,p.stage===6||p.stage===7||p.stage===11?feedback:p.jp,1);
       }catch{
         if(signal.aborted)return;
         status.textContent="保存を確認できません。";
@@ -387,20 +429,12 @@ function lessonGuide(line,name,world,explore,react,roam){
       choices.before(help);
       help.lang="en";
       help.hidden=true;
-      help.textContent=["Listen and choose the missing word.","Choose the reading.","Enter the reading in hiragana.","Story clue","","Tap a location.","Choose a reply.","Fill the gap.","Choose the matching word or meaning.","Listen and answer.","Choose the third part of the sentence."][p.stage]+" "+p.english;
+      help.textContent=["Listen and choose the missing word.","Choose the reading.","Enter the reading in hiragana.","Story clue","","Tap a location.","Choose a reply.","Fill the gap.","Choose the matching word or meaning.","Listen and answer.","Choose the third part of the sentence.","Both replies continue the story."][p.stage]+" "+p.english;
       const toggle=button(tools,"English hint",()=>{
         help.hidden=!help.hidden;
-        if(!help.hidden&&(p.stage<3||p.stage>=8)&&current===p)markHint();
+        if(!help.hidden&&(p.stage<3||[8,9,10].includes(p.stage))&&current===p)markHint();
         toggle.textContent=help.hidden?"English hint":"Hide English";
       });
-    }
-    function partyVoice(speaker,text,speed){
-      const voice={"レン":"vv:3","シオン":"vv:2","ユイ":"vv:14"}[speaker];
-      if(!voice)return playTTS(text,speed);
-      state.audio?.pause();
-      state.audio=new Audio("/api/tts?"+new URLSearchParams({voice,text,speed}));
-      state.audio.sidekick=true;
-      state.audio.play().catch(()=>{});
     }
     function playback(question){
       function listen(speed){
@@ -436,7 +470,7 @@ function lessonGuide(line,name,world,explore,react,roam){
     }
     playback(true);
     if(p.stage!==4)button(tools,"ヒント",()=>{
-      if(p.stage>=8)markHint();
+      if([8,9,10].includes(p.stage))markHint();
       if(p.stage>=3){status.textContent=p.ask+"　"+p.hint;return;}
       if(p.stage>0)markHint();
       status.textContent=p.word+"（"+p.kana+"）　"+p.hint+(p.stage>0?"　練習中":"");

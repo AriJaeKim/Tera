@@ -12,6 +12,12 @@ for arc in range(15):
     assert [q["stage"] for q in scenes]==[6,5,4,5,4,4,4,4,5,3,4]
     assert [q["jp"] for q in scenes if q["stage"]==4]==STORY[arc]["beats"]+[STORY[arc]["explain"]]
     assert [q["field"] for q in scenes if q["stage"]==5]==[0,1,2]
+    order=scenes[0]["order"]
+    assert len(set(order))==len(order)==(40 if arc<3 else 12)
+    for scene in order:
+        if scene>10:
+            event=guide.preview(arc=arc,scene=scene)
+            assert event["stage"]==11 and len(set(event["options"]))==2
     for stage in (8,9,10):
         q=guide.preview(arc=arc,stage=stage)
         assert q["stage"]==stage and q["cue"]!=q["jp"]
@@ -97,6 +103,10 @@ while s["arc"]<15:
     assert all(guide.LEVEL[c["word"]]>=int(p["tier"][1]) for c in p["team"])
     if p["stage"]==6:
         text=p["options"][0]
+    elif p["stage"]==11:
+        assert p["event"] not in s.get("episodes",{})
+        assert p["speaker"]!="レン" or "scout" in p["crew"]
+        text=p["options"][s["mission"]%2]
     elif p["stage"] in (9,10):
         assert not answer(p["options"][1])["correct"]
         assert answer(p["word"],assisted=True)["next"]["stage"]==p["stage"]
@@ -163,7 +173,13 @@ assert s["grammar"]=={str(i):2 for i in range(15)}
 assert s["party"]["wins"]==s["completed"]
 assert len(reviewed)>len(WORDS)-30,len(reviewed)
 assert s["comprehension"]==s["grammar"]
-assert len(arcs)==15 and stages=={0,1,2,3,5,6,7,8,9,10} and previous==len(WORDS)
+assert len(s["episodes"])==99
+for target,(source,left,right) in guide.episodes.CALLBACKS.items():
+    assert target in s["episodes"] and source in s["episodes"]
+    arc,volume=map(int,target.split(":"))
+    for idx,prefix in enumerate((left,right)):
+        assert guide.episodes.episode(arc,volume,{source:idx})["jp"].startswith(prefix)
+assert len(arcs)==15 and stages==set(range(12))-{4} and previous==len(WORDS)
 assert s["completed"]==sum(map(len,ARCS)) and guide.prompt(s)["stage"]==4
 now+=91*86400
 assert sorted(i for _,i,_ in s["vocab_later"])==list(range(8131))

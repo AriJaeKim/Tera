@@ -52,6 +52,14 @@ with sync_playwright() as pw:
     page.get_by_text("Restart story",exact=True).click()
     page.wait_for_selector('#town-scene[data-area="0"]')
     page.get_by_text("Next scene →",exact=True).wait_for()
+    scenes.select_option("11")
+    page.wait_for_function("location.search.includes('scene=11')")
+    assert scenes.locator("option").count()==40
+    page.locator("#lesson-options").get_by_text("糸を見せて。",exact=True).click()
+    page.get_by_text("Next scene →",exact=True).click()
+    page.wait_for_function("location.search.includes('scene=12')")
+    scenes.select_option("16")
+    page.locator("#villager p").filter(has_text="あの糸の魚").wait_for()
     assert len(names)==15 and not errors,errors
     browser.close()
 print("All 15 regions rendered, interactive field targets, chapter tiers and preview isolation passed")

@@ -23,7 +23,7 @@ Start at **里**. Miara’s mother has forgotten a guest at the inn. A key on th
 | N2 沈黙の証人 | Valley, observatory, council | 141 | 700 | 1,906 |
 | N1 星を還す者 | Checkpoint, tomb, headwaters | 228 | 1,144 | 2,699 |
 
-The route includes 75 story beats, 15 party conversations, 45 field objectives, 30 grammar prompts, 15 sentence-order problems, 15 listening comprehension scenes and 15 reading decisions. Each grammar pattern returns in a second situation later in the arc. Most of the 834 volumes are vocabulary battles. The 4,176 reading targets and 8,131 vocabulary entries overlap. The five community decks contain 7,896 distinct expression strings, including variants, alternate senses, kana words, loanwords and affixes. Their levels are estimates.
+The route includes 75 story beats, 15 party introductions, 99 mission conversations, 45 field objectives, 30 grammar prompts, 15 sentence-order problems, 15 listening comprehension scenes and 15 reading decisions. Each grammar pattern returns in a second situation later in the arc. Most of the 834 volumes are vocabulary battles. The 4,176 reading targets and 8,131 vocabulary entries overlap. The five community decks contain 7,896 distinct expression strings, including variants, alternate senses, kana words, loanwords and affixes. Their levels are estimates.
 
 After each battle, **語彙** asks you to match a word with a context or meaning. The first set includes いいえ, いくら, ちょっと and どこ. Later checks reverse direction. Japanese context is used when available. Other prompts use English definitions. Listen to a word or take a hint to practice without earning credit. **旅の記録** tracks vocabulary and readings separately.
 
@@ -54,7 +54,13 @@ The shared SQLite row `tera_lesson` saves after each answer. Revision checks rej
 
 **散歩 → 行き先** jumps to a shop, inn, courier, chest or gate. **レッスン** resumes the story. **冒険** opens a separate three-boss RPG-JS campaign. Two correct readings unlock a two-hit spell. **村** returns to town. This separate save (`tera_save`) keeps HP and battle XP independent. **冒険 → 練習場** opens the older bilingual trail.
 
-**English hint** reveals a word meaning and example translation, or a clue for a story decision. The Japanese controls and audio stay available. For testing, open [the preview](http://127.0.0.1:8765/?preview=1) or append `?preview=1` to the phone URL. Skip through questions, jump to any chapter, or switch exercise types. Open [vocabulary preview](http://127.0.0.1:8765/?preview=1&exercise=vocab) or the [story walkthrough](http://127.0.0.1:8765/?preview=1&scene=0) directly. The walkthrough has 11 stops in each arc. Use **Next scene**, **Back**, or the scene selector. The URL preserves the story position on refresh. Preview answers are checked locally and leave lesson progress unchanged. **Resume lesson** returns to the saved position. Other features such as the separate battle campaign still use real saves.
+**English hint** reveals a word meaning and example translation, or a clue for a story decision. The Japanese controls and audio stay available. For testing, open [the preview](http://127.0.0.1:8765/?preview=1) or append `?preview=1` to the phone URL. Skip through questions, jump to any chapter, or switch exercise types. Open [vocabulary preview](http://127.0.0.1:8765/?preview=1&exercise=vocab) or the [story walkthrough](http://127.0.0.1:8765/?preview=1&scene=0) directly. The walkthrough has 40 stops in each N5 arc and 12 in each later arc. [Start at Ren’s letter](http://127.0.0.1:8765/?preview=1&arc=0&scene=11), choose a response and jump to Conversation 6 to hear Ren refer back to it. Preview choices last until you refresh, restart the story or return to the lesson. Use **Next scene**, **Back**, or the scene selector. The URL preserves the story position on refresh. Preview answers are checked locally and leave lesson progress unchanged. **Resume lesson** returns to the saved position. Other features such as the separate battle campaign still use real saves.
+
+## Mission conversations
+
+Each of the 87 N5 volumes has a conversation after battle. Later arcs each have one follow-up near the midpoint. Both responses advance the conversation. They change the companion’s reply, and 14 scenes recall earlier choices. The choices do not award mastery credit or change the main ending. **旅の記録 → 旅の会話** lets you revisit the exchanges and hear the reply again. Existing saves keep their progress and can visit earlier conversations in the walkthrough.
+
+See the [writing guide](curriculum/NARRATIVE.md) for the scope of the script, continuity notes and the character count.
 
 ## Companion memory
 
@@ -112,6 +118,7 @@ The first checks real inference, vocabulary scheduling and speech using a tempor
 Also run these checks from the project root with the app running. They exercise RPG-JS combat, guided review, the campaign and the companion picker with isolated writes.
 
     .\env\Scripts\python -X utf8 quest_test.py
+    .\env\Scripts\python -X utf8 narrative_audit.py
     .\env\Scripts\python -X utf8 syllabus_test.py
     .\env\Scripts\python -X utf8 guide_test.py
     .\env\Scripts\python -X utf8 world_test.py

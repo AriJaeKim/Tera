@@ -1,7 +1,7 @@
 [
  ["ミアラ","母の宿には、開かないへやがあります。朝、母はそのへやの人の名前をわすれました。","いっしょにさがそう。","ありがとう。まず、川を見よう。","お母さんはだいじょうぶ？","うん。でも、朝からずっとあのドアを見ているの。","Help search or ask about her mother. Both choices continue the story."],
  ["レン","ぼくの父は手紙をはこんだ。さいごの手紙は、森のおじいさんに書いたんだ。","いっしょに行こう。","うん。今度はぼくがもって行くよ！","お父さんはどこ？","わからない。だから、手紙をもってきたんだ。","Ren’s father left a letter for the man in the forest. Ask about him or offer to go."],
- ["ユイ","この歌は、おばあちゃんの歌です。でも、さいごのことばがわかりません。","少し歌って。","いいよ。あれ？　箱の中から同じ音がする！","この紙を見て。","ここに歌のことばがあるね！","Yui learned a song from her grandmother. Ask her to sing or show her the paper."],
+ ["ユイ","山に行く前に、少しだけ。この歌は、おばあちゃんの歌です。でも、さいごのことばがわかりません。","少し歌って。","はい。あれ？　家のうしろから同じ音がしますね！","この紙を見て。","ここにも歌のことばがありますね！　でも、さいごは白いままです。","Yui learned a song from her grandmother. Ask her to sing or show her the paper."],
  ["シオン","門を開けてはいけないと言われました。でも、この地図は昔、私の兄がかいたものです。","兄さんをさがそう。","はい。ここからは私がみなさんを守ります。","門はどうするの？","私が開けます。いっしょに行かせてください。","The guard recognizes her brother’s map. Ask about her orders or offer to search."],
  ["レン","この船、父の手紙にあった船だよ。父の名前を聞いてみようか。","ぼくも聞くよ。","ありがとう。一人で聞くのは、ちょっとこわかったんだ。","まず切符を見よう。","あっ、父の名前が書いてある！","A ferry ticket may explain where Ren’s father went."],
  ["ミアラ","母は夜になると、この灯台の絵をかいていたの。私が小さいころから、毎日。","絵を見せて。","この小さい窓を見て。宿のへやと同じね。","中に入ろう。","うん。母が見たものを、私も見たい。","Miara’s mother has drawn this light for years. Ask for the picture or step inside."],
