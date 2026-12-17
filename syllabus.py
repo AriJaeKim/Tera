@@ -15,14 +15,16 @@ class Card:
     word: str
     kana: str
     examples: tuple
+    meaning: str
+    translations: tuple
     credits: tuple = ()
 
 
 def build():
     opening = []
     for line in (ROOT/"opening.txt").read_text("utf8").splitlines():
-        place,word,kana,a,b = line.split("|")
-        opening.append(Card(place,word,kana,(a,b)))
+        place,word,kana,meaning,a,en_a,b,en_b = line.split("|")
+        opening.append(Card(place,word,kana,(a,b),meaning,(en_a,en_b)))
     seen = {card.word for card in opening}
     tiers = {i:[] for i in range(5,0,-1)}
     for n,word,kana,meaning,examples in json.loads((ROOT/"readings.json").read_text("utf8")):
@@ -32,7 +34,8 @@ def build():
         # Fixed order across processes and devices, without dictionary-order clues.
         key = sha256(word.encode()).digest()
         tiers[n].append((key,Card(PLACES[key[0]%5],word,kana,
-                                  tuple(e[0] for e in examples),tuple(e[2] for e in examples))))
+                                  tuple(e[0] for e in examples),meaning,
+                                  tuple(e[1] for e in examples),tuple(e[2] for e in examples))))
     arcs = []
     for n,entries in tiers.items():
         ordered = [card for _,card in sorted(entries)]

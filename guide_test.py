@@ -32,6 +32,10 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
     page.wait_for_selector("#town-portrait canvas[data-ready]")
     assert guide.lesson()["request"] in page.locator("#chapter-banner").inner_text()
     assert page.locator("#lesson-options rt").count()==3
+    assert not page.locator("#preview-controls").count()
+    page.locator("#lesson-tools").get_by_text("English hint").click()
+    assert "bridge" in page.locator(".english-help").inner_text()
+    page.locator("#lesson-tools").get_by_text("Hide English").click()
     page.screenshot(path="runtime/guided.png")
     assert page.evaluate("document.body.scrollWidth<=innerWidth")
     def choose(label):
@@ -81,6 +85,21 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
     page.locator("#town-link").click()
     page.wait_for_selector("#lesson-options button")
     assert guide.lesson()["rev"]==17 and not errors,errors
+    page.goto(url.rstrip("/")+"/?preview=1")
+    page.wait_for_selector("#preview-controls")
+    choose("Skip →")
+    page.wait_for_function("document.querySelector('#lesson-options')?.innerText.includes('水') && document.querySelector('#villager p').textContent.includes('のど')")
+    choose("水")
+    page.get_by_text("Correct!",exact=False).wait_for()
+    page.get_by_label("Preview chapter").select_option("14")
+    page.wait_for_function("document.querySelector('#chapter-banner b')?.textContent.includes('N1')")
+    page.get_by_label("Exercise").select_option("3")
+    page.wait_for_function("document.querySelector('#chapter-banner b')?.textContent.includes('分かれ道')")
+    choose("English hint")
+    assert "rejects" in page.locator(".english-help").inner_text()
+    page.get_by_text("Resume lesson",exact=True).click()
+    page.wait_for_selector("#lesson-options button")
+    assert guide.lesson()["rev"]==17 and "第2巻" in page.locator("#chapter-banner").inner_text()
     page.set_viewport_size({"width":360,"height":800})
     import json,sqlite3
     con=sqlite3.connect(db.DB_PATH)

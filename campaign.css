@@ -235,3 +235,10 @@
 #memories strong{color:#ffe1aa;display:block;margin-bottom:8px}
 #memories button{margin:2px}
 #memories textarea{display:block;width:100%;min-height:72px;resize:vertical;padding:8px;color:white;background:#171c36;border:1px solid #786e8d;border-radius:9px;font:inherit}
+
+#villager .english-help[hidden]{display:none}
+#villager .english-help{color:#ffe1a2;margin-top:6px}
+#preview-controls{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6px}
+#preview-controls select{min-width:0;width:100%;background:#292d48;color:white;padding:6px;border:1px solid #78728b;border-radius:6px}
+#town.studying:has(#preview-controls) #town-scene{height:clamp(165px,29vh,380px)}
+#quest #lesson-tools button{min-width:0}

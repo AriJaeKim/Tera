@@ -15,6 +15,8 @@ The shared SQLite row `tera_lesson` saves after each answer. Revision checks rej
 
 **散歩 → 行き先** jumps to a shop, inn, courier, chest or gate. **レッスン** resumes the story. **冒険** opens a separate three-boss RPG-JS campaign. Two correct readings unlock a two-hit spell. **村** returns to town. This separate save (`tera_save`) keeps HP and battle XP independent. **冒険 → 練習場** opens the older bilingual trail.
 
+**English hint** reveals a word meaning and example translation, or a clue for a story decision. The Japanese controls and audio stay available. For testing, open [the preview](http://127.0.0.1:8765/?preview=1) or append `?preview=1` to the phone URL. Skip through questions, jump to any chapter, or switch exercise types. Preview answers are checked locally and leave lesson progress unchanged. **Resume lesson** returns to the saved position. Other features such as the separate battle campaign still use real saves.
+
 ## Companion memory
 
 Open **仲間 → ふたりの記憶**. Answer an optional question or save a short fact. Try a greeting with **あいさつ** three answers later. Each chapter offers a different exchange. You can search, pin or forget entries and edit your own notes. No choice affects lesson progress or unlocks romance. Clearing an entry removes it from the live index. Existing chat history and backups are separate.

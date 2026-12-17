@@ -94,7 +94,7 @@ def prompt(s):
         return dict(**p,stage=4,location="gate",word="旅",jp=story["explain"],options=[])
     if decide(s):
         return dict(**p,stage=3,location="gate",word=story["title"],jp=story["scene"],
-                    ask=story["question"],hint=story["hint"],options=story["options"])
+                    ask=story["question"],hint=story["hint"],english=story["english"],options=story["options"])
     c=target(s)
     level=s["skills"].get(c.word,0)
     ex=1 if level>0 and len(c.examples)>1 else 0
@@ -109,6 +109,7 @@ def prompt(s):
                 break
     furigana={w:BY_WORD[w].kana for w in options} if p["tier"]=="N5" and level==0 else {}
     return dict(**p,stage=level,location=c.place,word=c.word,kana=c.kana,jp=sentence,furigana=furigana,
+                english=c.meaning+" · "+c.translations[ex],
                 credit=c.credits[ex] if c.credits else "",options=options,
                 hint=c.examples[-1-ex],reading=reading(sentence),
                 kana_context=reading(sentence.replace(c.word,"（　）")) if p["tier"]=="N5" and level==0 else "",
@@ -171,6 +172,22 @@ def apply(s,answer):
 def lesson():
     with closing(db._conn()) as c, c:
         return prompt(load(c))
+
+
+@router.get("/preview")
+def preview(arc: int=0, mission: int=0, index: int=0, stage: int=0):
+    """Create a disposable prompt from the curriculum without opening a learner DB."""
+    if not 0<=arc<len(ARCS) or not 0<=mission<len(ARCS[arc]) or not 0<=stage<=3:
+        raise HTTPException(422,"Unknown scene")
+    team=ARCS[arc][mission]
+    if not 0<=index<len(team):
+        raise HTTPException(422,"Unknown word")
+    if stage==3:
+        mission=len(ARCS[arc])
+    s=dict(arc=arc,mission=mission,rev=0,learned=0,missed=0,reviews=[],last={},
+           skills={c.word:3 if i<index else stage if i==index else 0 for i,c in enumerate(team)},
+           completed=sum(map(len,ARCS[:arc]))+mission)
+    return dict(**prompt(s),preview=True,index=index)
 
 
 @router.post("")

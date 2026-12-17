@@ -1,30 +1,30 @@
-child|橋|はし|川の上に長い橋があります。|橋を渡ろう。
-store|水|みず|のどがかわいた。水をください。|川の水は冷たいね。
-inn|部屋|へや|宿に空いている部屋はありますか。|この部屋にはベッドが二つある。
-gate|道|みち|村へ行く道はどこですか。|この道をまっすぐ行ってね。
-chest|鍵|かぎ|ドアが開かない。鍵はどこ？|宿の人に鍵を返そう。
-store|薬|くすり|頭が痛い。薬をください。|病気の子に薬を届けよう。
-inn|朝ご飯|あさごはん|朝七時に朝ご飯を食べます。|宿の朝ご飯はパンと卵です。
-child|手紙|てがみ|友達に手紙を書きます。|母から手紙が来た。
-gate|森|もり|木がたくさんある森に入ろう。|森の中で鳥が鳴いている。
-chest|宝物|たからもの|箱の中の宝物は金の指輪だ。|この古い本は私の宝物です。
-inn|泊まる|とまる|今夜はこの宿に泊まるよ。|友達の家に一晩泊まる。
-store|買う|かう|店でパンを二つ買う。|このお金で何を買う？
-child|待つ|まつ|ユイが来るまでここで待つね。|駅で友達を待つ。
-gate|開ける|あける|朝、門を開けるよ。|暑いから窓を開けるね。
-chest|見せる|みせる|ユイに地図を見せるね。|門の人に切符を見せる。
-gate|迷う|まよう|地図がないと道に迷うよ。|森で迷う前に印をつけよう。
-child|探す|さがす|なくした地図を探すのを手伝って。|行方の分からない子を探す。
-store|借りる|かりる|店の人にランプを借りる。|図書館で本を借りるつもりだ。
-inn|戻る|もどる|暗くなる前に宿に戻る。|来た道を戻るしかない。
-chest|合図|あいず|出発の合図は笛の音だ。|手を振って合図を送って。
-child|港|みなと|船が集まる港まで歩こう。|港に大きな船が着いた。
-gate|出発|しゅっぱつ|船の出発は九時の予定だ。|荷物をまとめて出発しよう。
-inn|天気|てんき|明日の天気は雨らしい。|天気がよければ山に登れる。
-store|準備|じゅんび|旅の準備はもうできた？|食事の準備を手伝おう。
-chest|危険|きけん|今、川を泳ぐのは危険だ。|この先は危険なので入らないで。
-inn|約束|やくそく|また会おうと約束した。|友達との約束を守りたい。
-child|運ぶ|はこぶ|二人で重い箱を運ぶ。|馬で荷物を山まで運ぶ。
-gate|急ぐ|いそぐ|時間がないから急ぐよ。|急ぐ必要はないよ。まだ早い。
-store|必要|ひつよう|火をつけるには油が必要だ。|入るときに切符が必要です。
-chest|続ける|つづける|火が消えないように油を足し続ける。|雨でも旅を続けることにした。
+child|橋|はし|bridge|川の上に長い橋があります。|There is a long bridge over the river.|橋を渡ろう。|Let's cross the bridge.
+store|水|みず|water|のどがかわいた。水をください。|I'm thirsty. Water, please.|川の水は冷たいね。|The river water is cold.
+inn|部屋|へや|room|宿に空いている部屋はありますか。|Is there a vacant room at the inn?|この部屋にはベッドが二つある。|This room has two beds.
+gate|道|みち|path|村へ行く道はどこですか。|Where is the path to the village?|この道をまっすぐ行ってね。|Go straight down this path.
+chest|鍵|かぎ|key|ドアが開かない。鍵はどこ？|The door won't open. Where is the key?|宿の人に鍵を返そう。|Let's return the key to the innkeeper.
+store|薬|くすり|medicine|頭が痛い。薬をください。|My head hurts. Medicine, please.|病気の子に薬を届けよう。|Let's deliver medicine to the sick child.
+inn|朝ご飯|あさごはん|breakfast|朝七時に朝ご飯を食べます。|We eat breakfast at seven in the morning.|宿の朝ご飯はパンと卵です。|Breakfast at the inn is bread and eggs.
+child|手紙|てがみ|letter|友達に手紙を書きます。|I'll write a letter to a friend.|母から手紙が来た。|A letter came from my mother.
+gate|森|もり|forest|木がたくさんある森に入ろう。|Let's enter the forest full of trees.|森の中で鳥が鳴いている。|Birds are singing in the forest.
+chest|宝物|たからもの|treasure|箱の中の宝物は金の指輪だ。|The treasure in the box is a gold ring.|この古い本は私の宝物です。|This old book is my treasure.
+inn|泊まる|とまる|stay overnight|今夜はこの宿に泊まるよ。|We'll stay at this inn tonight.|友達の家に一晩泊まる。|I'll stay at my friend's house for one night.
+store|買う|かう|buy|店でパンを二つ買う。|I'll buy two rolls at the shop.|このお金で何を買う？|What will you buy with this money?
+child|待つ|まつ|wait|ユイが来るまでここで待つね。|I'll wait here until Yui comes.|駅で友達を待つ。|I'll wait for my friend at the station.
+gate|開ける|あける|open|朝、門を開けるよ。|I'll open the gate in the morning.|暑いから窓を開けるね。|It's hot, so I'll open the window.
+chest|見せる|みせる|show|ユイに地図を見せるね。|I'll show Yui the map.|門の人に切符を見せる。|I'll show my ticket to the gatekeeper.
+gate|迷う|まよう|get lost|地図がないと道に迷うよ。|Without a map you'll get lost.|森で迷う前に印をつけよう。|Mark the trail before we get lost in the forest.
+child|探す|さがす|look for|なくした地図を探すのを手伝って。|Help me look for my lost map.|行方の分からない子を探す。|We'll search for the missing child.
+store|借りる|かりる|borrow|店の人にランプを借りる。|I'll borrow a lamp from the shopkeeper.|図書館で本を借りるつもりだ。|I'm planning to borrow a book from the library.
+inn|戻る|もどる|return|暗くなる前に宿に戻る。|I'll return to the inn before dark.|来た道を戻るしかない。|We can only go back the way we came.
+chest|合図|あいず|signal|出発の合図は笛の音だ。|The signal to leave is a whistle.|手を振って合図を送って。|Wave your hand to signal.
+child|港|みなと|harbor|船が集まる港まで歩こう。|Let's walk to the harbor where ships gather.|港に大きな船が着いた。|A large ship arrived at the harbor.
+gate|出発|しゅっぱつ|departure|船の出発は九時の予定だ。|The boat is scheduled to leave at nine.|荷物をまとめて出発しよう。|Let's pack our bags and set off.
+inn|天気|てんき|weather|明日の天気は雨らしい。|It looks like rain tomorrow.|天気がよければ山に登れる。|We can climb the mountain if the weather is good.
+store|準備|じゅんび|preparation|旅の準備はもうできた？|Are you ready for the trip yet?|食事の準備を手伝おう。|Let's help prepare the meal.
+chest|危険|きけん|dangerous|今、川を泳ぐのは危険だ。|Swimming in the river now is dangerous.|この先は危険なので入らないで。|It's dangerous ahead, so don't enter.
+inn|約束|やくそく|promise|また会おうと約束した。|We promised to meet again.|友達との約束を守りたい。|I want to keep my promise to a friend.
+child|運ぶ|はこぶ|carry|二人で重い箱を運ぶ。|The two of us carry a heavy box.|馬で荷物を山まで運ぶ。|We carry supplies up the mountain by horse.
+gate|急ぐ|いそぐ|hurry|時間がないから急ぐよ。|We're short of time, so I'll hurry.|急ぐ必要はないよ。まだ早い。|There's no need to hurry. It's still early.
+store|必要|ひつよう|necessary|火をつけるには油が必要だ。|Oil is necessary to light the flame.|入るときに切符が必要です。|You need a ticket to enter.
+chest|続ける|つづける|continue|火が消えないように油を足し続ける。|We keep adding oil so the flame stays lit.|雨でも旅を続けることにした。|We decided to continue our journey despite the rain.
