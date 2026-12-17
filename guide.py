@@ -1,83 +1,183 @@
-﻿"""Host-shared, attempt-based practice. A word progresses from context to recall."""
+"""One answer per transaction. Mission completion requires independent recall."""
 from contextlib import closing
+from functools import lru_cache
 import json
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
-from server import db
+from server import db, jp
 from journey import normalize
+from syllabus import ARCS, STORY, LEGACY, ROUTE, BY_WORD, COUNTS, WORDS
 
 router = APIRouter(prefix="/lesson")
-# place, word, reading, meaning, utterance, kana, translation, prompt, distractors
-deck = [
- ("child","橋","はし","bridge","橋を渡ろう。","はしをわたろう","Let's cross the bridge.","What are we crossing?",["river","forest"]),
- ("store","水","みず","water","水をください。","みずをください","Water, please.","What are you asking for?",["tea","medicine"]),
- ("inn","部屋","へや","room","部屋はありますか？","へやはありますか","Do you have a room?","What do you need at the inn?",["a map","breakfast"]),
- ("gate","道","みち","path","この道ですか？","このみちですか","Is this the right path?","What are you checking?",["time","price"]),
- ("chest","鍵","かぎ","key","鍵を見つけた！","かぎをみつけた","I found the key!","What did we find?",["coin","ticket"]),
- ("store","薬","くすり","medicine","薬はありますか？","くすりはありますか","Do you have medicine?","What do you want to buy?",["a sword","tea"]),
- ("inn","朝ご飯","あさごはん","breakfast","朝ご飯は何時ですか？","あさごはんはなんじですか","What time is breakfast?","Which meal are you asking about?",["lunch","dinner"]),
- ("child","手紙","てがみ","letter","手紙を届けます。","てがみをとどけます","I'll deliver the letter.","What will you deliver?",["medicine","flowers"]),
- ("gate","森","もり","forest","森に行きたいです。","もりにいきたいです","I want to go to the forest.","Where do you want to go?",["town","mountain"]),
- ("chest","宝物","たからもの","treasure","宝物を探そう。","たからものをさがそう","Let's look for treasure.","What should we look for?",["a bridge","a room"]),
- ("inn","泊まる","とまる","stay overnight","ここに泊まる？","ここにとまる","Shall we stay here overnight?","What does your companion suggest?",["buy food","set out"]),
- ("store","買う","かう","buy","何を買う？","なにをかう","What will you buy?","Which action is she asking about?",["sell","give"]),
- ("child","待つ","まつ","wait","ここで待つね。","ここでまつね","I'll wait here.","What will your companion do?",["go home","run away"]),
- ("gate","開ける","あける","open","門を開けるよ。","もんをあけるよ","I'll open the gate.","What will the guard do?",["close","repair"]),
- ("chest","見せる","みせる","show","地図を見せるね。","ちずをみせるね","I'll show you the map.","What will she do with the map?",["hide","sell"]),
-]
+
 
 class Reply(BaseModel):
     rev: int = Field(ge=0)
     text: str = Field(min_length=1,max_length=160)
+    assisted: bool = False
+    spoken: bool = False
+
 
 def load(c):
     c.execute("CREATE TABLE IF NOT EXISTS tera_lesson(id INTEGER PRIMARY KEY, data TEXT NOT NULL)")
     row=c.execute("SELECT data FROM tera_lesson WHERE id=1").fetchone()
-    return json.loads(row[0]) if row else dict(rev=0,levels={},due={},learned=0,missed=0)
+    s=json.loads(row[0]) if row else {}
+    if "arc" not in s:
+        # Preserve old counters and credit recognition. Old multiple choice never tested production.
+        prior={LEGACY[int(i)].word:min(level,2) for i,level in s.get("levels",{}).items()}
+        s.update(arc=0,mission=0,completed=0,skills=prior,queue={},reviews=[],last={},
+                 rev=s.get("rev",0),learned=s.get("learned",0),missed=s.get("missed",0))
+    return s
+
+
+def chapter(s):
+    return min(s["arc"],len(ARCS)-1)
+
+
+def gate(s):
+    return s["mission"]==len(ARCS[chapter(s)])
+
+
+def cards(s):
+    if gate(s):
+        return []
+    return ARCS[chapter(s)][s["mission"]]+[BY_WORD[w] for w in s["reviews"]]
+
+
+def target(s):
+    # Rotate between unfinished words before retrying a miss.
+    pending=[c for c in cards(s) if s["skills"].get(c.word,0)<3]
+    # Weave old memories between new cards instead of a long review at the end.
+    if s["rev"]%3==2:
+        reviews=[c for c in pending if c.word in s["reviews"]]
+        if reviews:
+            pending=reviews
+    else:
+        pending=[c for c in pending if c.word not in s["reviews"]] or pending
+    return min(pending,key=lambda c:s["last"].get(c.word,-1))
+
+
+def decide(s):
+    return s["arc"]<len(ARCS) and gate(s)
+
+
+@lru_cache(maxsize=1024)
+def reading(sentence):
+    return jp.kanji_to_kana(sentence)
+
+
+def scenario(s):
+    a=chapter(s)
+    story=STORY[a]
+    section=min(4,5*s["mission"]//len(ARCS[a]))
+    team=cards(s)
+    fragment=ARCS[a][s["mission"]][-1].word if team else ""
+    return dict(request=story["request"].replace("〇",fragment) if team else "",
+                reward=story["reward"].replace("〇",fragment) if team else "",
+                opening=bool(team) and not s["last"],
+                rev=s["rev"],arc=a,mission=s["mission"],route=ROUTE,
+                tier=ROUTE[a]["tier"],title=story["title"],beat=story["beats"][section],
+                archive=[dict(title=item["title"],beats=item["beats"] if i<s["arc"] else item["beats"][:section+1],
+                              ending=item["explain"] if i<s["arc"] else "")
+                         for i,item in enumerate(STORY[:a+1])],
+                section=section,completed=s["completed"],total=len(WORDS),
+                learned=s["learned"],missed=s["missed"],
+                mastered=sum(COUNTS[:a])+sum(len(m) for m in ARCS[a][:s["mission"]])+
+                    sum(s["skills"].get(c.word)==3 for c in team if c.word not in s["reviews"]),
+                team=[dict(word=c.word,level=s["skills"].get(c.word,0),review=c.word in s["reviews"]) for c in team])
+
 
 def prompt(s):
-    rev=s["rev"]
-    available=[i for i in range(len(deck)) if s["due"].get(str(i),0)<=rev]
-    # Prioritize recent slips, then introduce a new word or revisit the oldest one.
-    i=min(available or range(len(deck)),key=lambda n:(
-        0 if s["levels"].get(str(n))==0 else 1,
-        s["due"].get(str(n),rev+1),n))
-    level=s["levels"].get(str(i),0)
-    location,word,kana,meaning,jp,reading,en,ask,wrong=deck[i]
-    if level==0:
-        options=[meaning,*wrong]
-    elif level==1:
-        options=[deck[k%len(deck)][2] for k in (i,i+4,i+7)]
-        ask="How do you read "+word+"?"
+    p=scenario(s)
+    story=STORY[p["arc"]]
+    if s["arc"]==len(ARCS):
+        return dict(**p,stage=4,location="gate",word="旅",jp=story["explain"],options=[])
+    if decide(s):
+        return dict(**p,stage=3,location="gate",word=story["title"],jp=story["scene"],
+                    ask=story["question"],hint=story["hint"],options=story["options"])
+    c=target(s)
+    level=s["skills"].get(c.word,0)
+    ex=1 if level>0 and len(c.examples)>1 else 0
+    sentence=c.examples[ex]
+    options=[]
+    if level<2:
+        for card in [c,*cards(s)]:
+            option=card.kana if level else card.word
+            if option not in options and (card==c or card.kana!=c.kana):
+                options.append(option)
+            if len(options)==3:
+                break
+    furigana={w:BY_WORD[w].kana for w in options} if p["tier"]=="N5" and level==0 else {}
+    return dict(**p,stage=level,location=c.place,word=c.word,kana=c.kana,jp=sentence,furigana=furigana,
+                credit=c.credits[ex] if c.credits else "",options=options,
+                hint=c.examples[-1-ex],reading=reading(sentence),
+                kana_context=reading(sentence.replace(c.word,"（　）")) if p["tier"]=="N5" and level==0 else "",
+                ask=["聞いて、言葉を選ぼう。","どう読む？","読み方をひらがなで書こう。"][level])
+
+
+def next_mission(s):
+    m=s["completed"]
+    # Reserve space for first reviews, then revisit older memories when room remains.
+    due=sorted((interval>3,when,w) for w,(when,interval) in s["queue"].items() if when<=m)
+    s["reviews"]=[w for _,_,w in due[:6]] if not gate(s) else []
+    s["last"]={}
+    for w in s["reviews"]:
+        s["skills"][w]=2
+
+
+def apply(s,answer):
+    if answer.rev!=s["rev"] or s["arc"]>=len(ARCS):
+        raise HTTPException(409,"旅の記録が変わりました。")
+    p=prompt(s)
+    before=(s["arc"],s["mission"])
+    stage=p["stage"]
+    if stage==3:
+        story=STORY[s["arc"]]
+        correct=answer.text==story["options"][0]
+        feedback=story["explain"] if correct else story["hint"]
+        if correct:
+            s["arc"]+=1
+            if s["arc"]<len(ARCS):
+                s["mission"]=0
+                next_mission(s)
     else:
-        options=[deck[k%len(deck)][1] for k in (i,i+3,i+8)]
-        ask="Say the phrase or choose the missing word."
-    return dict(rev=rev,stage=min(2,level),location=location,word=word,kana=kana,meaning=meaning,
-                jp=jp,en=en,ask=ask,options=options,learned=s["learned"],missed=s["missed"],index=i)
+        w=p["word"]
+        text=normalize(answer.text)
+        valid={p["kana"]}
+        if stage<2 or answer.spoken:
+            valid.update([w,normalize(p["jp"]),normalize(p["reading"])])
+        correct=text in valid
+        feedback=w+"（"+p["kana"]+"）"
+        s["last"][w]=s["rev"]
+        if correct and not answer.assisted:
+            s["skills"][w]=stage+1
+        elif not correct:
+            s["skills"][w]=max(0,stage-1)
+            s["queue"].pop(w,None)
+        if all(s["skills"].get(c.word)==3 for c in cards(s)):
+            s["completed"]+=1
+            for c in cards(s):
+                interval=min(64,s["queue"].get(c.word,(0,1))[1]*3)
+                s["queue"][c.word]=[s["completed"]+interval,interval]
+                del s["skills"][c.word]
+            s["mission"]+=1
+            next_mission(s)
+    s["rev"]+=1
+    s["learned" if correct else "missed"]+=1
+    return dict(correct=correct,feedback=feedback,advanced=before!=(s["arc"],s["mission"]),next=prompt(s))
+
 
 @router.get("")
 def lesson():
     with closing(db._conn()) as c, c:
         return prompt(load(c))
 
+
 @router.post("")
 def reply(answer: Reply):
     with closing(db._conn()) as c, c:
         c.execute("BEGIN IMMEDIATE")
         s=load(c)
-        if s["rev"]!=answer.rev:
-            raise HTTPException(409,"Continue from the latest lesson")
-        p=prompt(s)
-        i=p["index"]
-        location,word,kana,meaning,jp,reading,en,*_=deck[i]
-        correct=normalize(answer.text) in {word,kana,normalize(jp),reading}
-        if p["stage"]==0 and answer.text==meaning:
-            correct=True
-        key=str(i)
-        level=min(4,s["levels"].get(key,0)+1) if correct else 0
-        s["levels"][key]=level
-        s["rev"]+=1
-        s["due"][key]=s["rev"]+[2,4,8,16,32][level]
-        s["learned" if correct else "missed"]+=1
-        c.execute("INSERT OR REPLACE INTO tera_lesson VALUES(1,?)",(json.dumps(s),))
-        return dict(correct=correct,next=prompt(s))
+        result=apply(s,answer)
+        c.execute("INSERT OR REPLACE INTO tera_lesson VALUES(1,?)",(json.dumps(s,ensure_ascii=False),))
+        return result

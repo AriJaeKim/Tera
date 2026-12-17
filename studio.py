@@ -19,6 +19,7 @@ import journey
 import quest
 import companions
 import guide
+import memories
 import colibri
 colibri.install()
 
@@ -27,6 +28,7 @@ app.include_router(journey.router)
 app.include_router(quest.router)
 app.include_router(companions.router)
 app.include_router(guide.router)
+app.include_router(memories.router)
 
 @app.get("/landscape/{chapter}")
 def landscape(chapter: int):
@@ -90,10 +92,19 @@ tts.list_voices = lambda: [dict(id=k, label=v, engine="VOICEVOX") for k,v in voi
 original_prompt = prompts.tutor_system_prompt
 def tutor(profile, mode, *args):
     system = original_prompt(profile, mode, *args).replace("Kaiwa (カイワ)", companions.selected()["name"])
+    if mode in ("free_chat","roleplay"):
+        system += "\n日本語だけで話してください。英訳やローマ字は使わず、困ったら短いやさしい例や言い換えで助けてください。"
     if mode == "free_chat":
         system += "\nYou are a cheerful Japanese tutor. Give a tiny everyday mission. Use one useful word written in kanji in a short sentence, then ask the learner to use it. Reuse their recent vocabulary. Never give the answer before they try."
-    return system
+    return memories.Dialogue(system) if mode in ("free_chat","roleplay") else system
 prompts.tutor_system_prompt = tutor
+
+original_stream = main.llm.chat_stream
+
+def remembered_stream(messages, cfg, *args, **kwargs):
+    return original_stream(memories.enrich(messages,cfg),cfg,*args,**kwargs)
+
+main.llm.chat_stream = remembered_stream
 
 @app.get("/")
 def home():
@@ -109,6 +120,9 @@ def home():
                      ('/static/manifest.json','/tera.webmanifest')]:
         html = html.replace(old, new)
     html = html.replace("</head>", '<link rel="stylesheet" href="/studio/journey.css"><link rel="stylesheet" href="/studio/campaign.css"></head>')
+    for label, ja in zip(("Home","Review","My Words","Dictionary","Progress","Settings"),
+                         ("里","復習","単語帳","辞書","進み具合","設定")):
+        html = html.replace(f"<em>{label}</em>",f"<em>{ja}</em>")
     actor = companions.selected()["name"]
     html = html.replace("Mao", actor).replace("まお先生", actor)
     return HTMLResponse(html.replace("</body>",scripts+"</body>").replace("/static/app.js","/teacher.js"))
@@ -141,7 +155,7 @@ files = {"core.js":"VT/frontend/libs/live2dcubismcore.min.js",
          "pixi.js":"node_modules/pixi.js/dist/browser/pixi.min.js",
          "live.js":"node_modules/pixi-live2d-display/dist/cubism4.min.js",
          "sound.js":"sound.js", "journey.js":"journey.js", "spirits.js":"spirits.js",
-         "guide.js":"guide.js","village.js":"village.js","campaign.js":"campaign.js","party.js":"party.js", "stage.js":"stage.js"}
+         "guide.js":"guide.js","village.js":"village.js","campaign.js":"campaign.js","memory.js":"memory.js","party.js":"party.js", "stage.js":"stage.js"}
 
 @app.get("/studio/{name}")
 def studio(name:str):

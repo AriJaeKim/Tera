@@ -36,13 +36,13 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
         page.wait_for_selector('#quest[data-phase="'+name+'"]')
     phase("intro")
     snap("intro")
-    page.get_by_text("Explore shrine",exact=True).click()
+    page.get_by_text("神社を調べる",exact=True).click()
     page.wait_for_selector("#vista canvas")
-    page.get_by_text("Walk to the seal",exact=True).wait_for()
+    page.get_by_text("封印まで歩く",exact=True).wait_for()
     snap("shrine")
-    page.get_by_text("Walk to the seal",exact=True).click()
+    page.get_by_text("封印まで歩く",exact=True).click()
     page.locator("#shrine-action button",has_text="ひかり").click(timeout=35000)
-    page.get_by_text("Seal restored!",exact=False).wait_for()
+    page.get_by_text("封印が解けた！",exact=False).wait_for()
     click("#valley header button")
     click("#paths button")
     phase("battle")
@@ -54,7 +54,7 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
         if right and s["mana"]>=2:
             click('[data-skill="burst"]')
         page.locator("#runes").get_by_role("button",name=s["deck"][idx][1],exact=True).click()
-        page.wait_for_function("n=>document.querySelector('#quest').dataset.phase!=='battle'||document.querySelector('.speaker span')?.textContent==='Turn '+n",arg=s["turn"]+2)
+        page.wait_for_function("n=>document.querySelector('#quest').dataset.phase!=='battle'||document.querySelector('.speaker span')?.textContent==='ターン'+n",arg=s["turn"]+2)
     for n in range(12):
         if quest.status()["phase"]!="battle":break
         cast(False)

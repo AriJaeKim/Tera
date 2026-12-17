@@ -1,24 +1,71 @@
 function lessonGuide(line,name,world,explore,react){
-  const places={child:"Bridge",store:"Shop",inn:"Inn",gate:"Gate",chest:"Coffer"};
-  let session, current, round=[];
+  let session,current,assisted=false;
+  const town=line.closest("#town");
+  const banner=document.createElement("aside");
+  banner.id="chapter-banner";
+  banner.lang="ja";
+  town.querySelector("#town-scene").after(banner);
+  const journal=document.createElement("dialog");
+  journal.id="roadbook";
+  journal.lang="ja";
+  town.append(journal);
+
+  function element(parent,tag,text){
+    const node=document.createElement(tag);
+    node.textContent=text;
+    parent.append(node);
+    return node;
+  }
+  function button(parent,label,fn){
+    const b=element(parent,"button",label);
+    b.onclick=fn;
+    return b;
+  }
+  function shuffle(values){
+    const rest=[...values],out=[];
+    while(rest.length)out.push(...rest.splice(Math.floor(Math.random()*rest.length),1));
+    return out;
+  }
   function stop(){
     session?.abort();
-    session=null;
-    current=null;
+    session=current=null;
+    banner.replaceChildren();
+    town.classList.remove("studying");
+    journal.close();
   }
-  function button(parent,label,handler){
-    const b=document.createElement("button");
-    b.textContent=label;
-    b.onclick=handler;
-    parent.append(b);
-    return b;
+  function book(p){
+    journal.replaceChildren();
+    button(journal,"閉じる",()=>journal.close());
+    element(journal,"h2","旅の記録");
+    element(journal,"p",p.mastered+" / "+p.total+" 語　·　"+p.completed+" 冊 完了");
+    element(journal,"p","① 聞く　② 読む　③ 思い出す");
+    element(journal,"small","すべての言葉に ◆ が三つそろうと、次の巻へ進めるよ。");
+    for(const card of p.team){
+      element(journal,"p",(card.review?"↻ ":"")+card.word+"　"+"◆".repeat(card.level)+"◇".repeat(3-card.level));
+    }
+    if(p.request)element(journal,"p",p.request);
+    element(journal,"h3","星川の旅路");
+    for(const [i,arc] of p.route.entries()){
+      const cleared=i<p.arc||p.stage===4;
+      const row=element(journal,"p",(cleared?"✓ ":i===p.arc?"▶ ":"◇ ")+arc.tier+"　"+arc.title+"　"+(cleared?arc.missions:i===p.arc?p.mission:0)+"/"+arc.missions);
+      if(i===p.arc)row.className="here";
+    }
+    element(journal,"h3","これまでの物語");
+    for(const chapter of [...p.archive].reverse()){
+      const entry=element(journal,"details","");
+      element(entry,"summary",chapter.title);
+      for(const beat of chapter.beats)element(entry,"p",beat);
+      if(chapter.ending)element(entry,"p",chapter.ending);
+    }
+    if(p.credit)element(journal,"small","例文の出典 · "+p.credit+" · www.manythings.org/anki");
+    journal.showModal();
+    journal.scrollTop=0;
   }
   async function start(){
     stop();
-    if(round.length===5)round=[];
     session=new AbortController();
     const {signal}=session;
-    line.textContent="Opening your lesson…";
+    line.textContent="旅の記録を開いています…";
     try{
       const res=await fetch("/lesson",{signal,cache:"no-store"});
       if(!res.ok)throw Error();
@@ -26,85 +73,151 @@ function lessonGuide(line,name,world,explore,react){
       if(!signal.aborted)show(p,true);
     }catch{
       if(!signal.aborted){
-        line.textContent="Lesson unavailable. ";
-        button(line,"Retry",start);
-        button(line,"Explore",explore);
+        line.textContent="記録を開けません。";
+        button(line,"もう一度",start);
+        button(line,"散歩",explore);
       }
     }
   }
-  function show(p,instant=false){
+  function show(p,instant=false,keepHint=false){
     const {signal}=session;
+    if(!keepHint)assisted=localStorage.getItem("tera-hint")===String(p.rev);
     current=p;
+    town.classList.add("studying");
     world.guide(p.location,instant);
+    function progress(data){
+      const arc=data.route[data.arc];
+      banner.replaceChildren();
+      const label=data.stage===4?"終章":data.stage===3?"分かれ道":"第"+(data.mission+1)+"巻 / "+arc.missions;
+      const title=element(banner,"b",data.tier+"　"+data.title+"　"+label);
+      title.lang="ja";
+      const count=data.team.length?data.team.filter(c=>c.level===3).length+"/"+data.team.length+" ◆　":"";
+      const beads=button(banner,count+"旅の記録",()=>book(data));
+      beads.setAttribute("aria-label","旅の記録");
+      const narration=data.opening?data.request:data.beat;
+      const beat=element(banner,"span",narration);
+      button(beat,"♪",()=>playTTS(narration,1)).setAttribute("aria-label","物語を聞く");
+    }
+    progress(p);
+    line.lang="ja";
     line.innerHTML='<strong></strong><p lang="ja"></p><small role="status"></small><div id="lesson-options"></div><div id="lesson-tools"></div>';
     const title=line.querySelector("strong"),phrase=line.querySelector("p"),status=line.querySelector("small");
     const choices=line.querySelector("#lesson-options"),tools=line.querySelector("#lesson-tools");
-    title.textContent=name+" · "+places[p.location]+" · "+(round.length+1)+"/5";
-    phrase.textContent=p.stage===2?p.jp.replace(p.word,"＿＿")+" · "+p.en:p.jp;
-    status.textContent=p.ask;
-    const lock=()=>line.querySelectorAll("button").forEach(b=>b.disabled=true);
-    async function answer(text){
+    title.textContent=name+" · "+["耳をすます","読み方","思い出す","決断","旅の終わり"][p.stage];
+    function sentence(){
+      if(p.stage>=3){phrase.textContent=p.jp;return;}
+      const [before,after]=p.jp.split(p.word);
+      phrase.replaceChildren(before);
+      element(phrase,"mark",p.stage===0?"＿＿":p.word);
+      phrase.append(after);
+    }
+    sentence();
+    status.textContent=p.ask||"おかえりなさい。";
+    const lock=()=>line.querySelectorAll("button,input").forEach(b=>b.disabled=true);
+    async function answer(text,spoken=false){
+      if(!text.trim())return;
       lock();
       state.audio?.pause();
       try{
-        const res=await fetch("/lesson",{method:"POST",signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({rev:p.rev,text})});
+        const res=await fetch("/lesson",{method:"POST",signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({rev:p.rev,text,spoken,assisted})});
         if(res.status===409)return start();
         if(!res.ok)throw Error();
-        const {correct,next}=await res.json();
+        const {correct,next,feedback,advanced}=await res.json();
         if(signal.aborted)return;
-        round.push({word:p.word,kana:p.kana,correct});
+        localStorage.removeItem("tera-hint");
         react(correct?"joy":"surprise");
         phrase.textContent=p.jp;
-        status.textContent=(correct?"正解！ ":"Let’s revisit this. ")+p.word+" ("+p.kana+") · "+p.meaning+" — "+p.en;
+        title.textContent=advanced?(p.stage===3?"✦ 章をクリア！":"✦ 一巻、完成！"):correct?"正解！":"もう一度やってみよう。";
+        status.textContent=feedback+(correct&&assisted?"　今度はヒントなしで！":"");
         choices.replaceChildren();
         tools.replaceChildren();
-        button(choices,round.length===5?"Recap":"Next →",()=>{
-          if(round.length<5)return show(next);
-          title.textContent=round.filter(r=>r.correct).length+" / 5 correct";
-          phrase.textContent=round.map(r=>(r.correct?"✓ ":"↻ ")+r.word+"・"+r.kana).join("　");
-          status.textContent="Missed words return sooner. Your progress is saved.";
-          round=[];
-          choices.replaceChildren();
-          tools.replaceChildren();
-          button(choices,"Keep going",()=>show(next));
-          button(choices,"Explore",explore);
-        });
-        playback();
+        progress(next);
+        if(advanced&&p.stage!==3){
+          const beat=banner.querySelector("span");
+          beat.textContent=p.reward;
+          beat.className="restored";
+          button(beat,"♪",()=>playTTS(p.reward,1)).setAttribute("aria-label","仲間の声");
+        }
+        button(choices,advanced?"先へ進む →":"次へ →",()=>show(next));
+        playback(false);
         playTTS(p.jp,1);
       }catch{
         if(signal.aborted)return;
-        status.textContent="Couldn’t confirm your save.";
+        status.textContent="保存を確認できません。";
         choices.replaceChildren();
-        button(choices,"Reload lesson",start);
+        button(choices,"読み直す",start);
       }
     }
-    const options=[...p.options];
-    while(options.length){
-      const [label]=options.splice(Math.floor(Math.random()*options.length),1);
-      button(choices,label,()=>answer(label));
-    }
-    function playback(){
-      button(tools,"Listen",()=>playTTS(p.jp,1));
-      button(tools,"Slow",()=>playTTS(p.jp,.72));
-      button(tools,"Explore",explore);
-    }
-    const mic=button(tools,"Speak",async()=>{
-      lock();
-      try{
-        const text=await listenForAnswer(mic,msg=>status.textContent=msg,signal);
-        if(signal.aborted)return;
-        status.textContent="Heard “"+text+"”";
-        choices.replaceChildren();
-        button(choices,"Submit",()=>answer(text));
-        button(choices,"Retry",()=>show(p,true));
-      }catch(e){
-        if(signal.aborted)return;
-        show(p,true);
-        line.querySelector("small").textContent=(e.name==="NotAllowedError"?"Microphone blocked.":e.message)+" "+p.ask;
+    for(const option of shuffle(p.options)){
+      const choice=button(choices,option,()=>answer(option));
+      if(p.furigana?.[option]){
+        choice.setAttribute("aria-label",option);
+        choice.replaceChildren();
+        const ruby=element(choice,"ruby",option);
+        element(ruby,"rt",p.furigana[option]);
       }
+    }
+    if(p.kana_context){
+      element(phrase,"small",p.kana_context);
+    }
+    if(p.stage===2){
+      const input=element(choices,"input","");
+      input.placeholder="ひらがな";
+      input.setAttribute("aria-label","読み方");
+      input.maxLength=80;
+      input.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)answer(input.value);};
+      button(choices,"決定",()=>answer(input.value));
+      button(choices,"消す",()=>{input.value=input.value.slice(0,-1);});
+      const pad=element(choices,"section","");
+      const extras=shuffle([..."あいうえおかさたなはまやらわんつ"]).slice(0,4);
+      for(const k of shuffle(new Set([...p.kana,...extras])))button(pad,k,()=>{if(input.value.length<80)input.value+=k;});
+    }
+    function playback(question){
+      function listen(speed){
+        if(question&&[1,2].includes(p.stage)){
+          markHint();
+          status.textContent="音を聞いて練習しよう。あとでもう一度。";
+        }
+        playTTS(p.jp,speed);
+      }
+      button(tools,"▶ 聞く",()=>listen(1));
+      button(tools,"ゆっくり",()=>listen(.72));
+      button(tools,"散歩",explore);
+    }
+    if(p.stage<3){
+      const mic=button(tools,"話す",async()=>{
+        lock();
+        try{
+          const text=await listenForAnswer(mic,msg=>status.textContent=msg,signal);
+          if(signal.aborted)return;
+          status.textContent="「"+text+"」でいい？";
+          choices.replaceChildren();
+          button(choices,"決定",()=>answer(text,true));
+          button(choices,"やり直す",()=>show(p,true,true));
+        }catch(e){
+          if(signal.aborted)return;
+          show(p,true,true);
+          line.querySelector("small").textContent=(e.name==="NotAllowedError"?"マイクを許可してね。":"音声を確認できません。")+p.ask;
+        }
+      });
+    }
+    playback(true);
+    if(p.stage<4)button(tools,"ヒント",()=>{
+      if(p.stage===3){status.textContent=p.ask+"　"+p.hint;return;}
+      if(p.stage>0)markHint();
+      status.textContent=p.word+"（"+p.kana+"）　"+p.hint+(p.stage>0?"　練習中":"");
+      playTTS(p.hint,1);
     });
-    playback();
-    button(tools,"Skip travel",()=>world.guide(p.location,true));
+    button(tools,"移動を省く",()=>world.guide(p.location,true));
   }
-  return {start,stop,active:()=>!!session,topic:()=>current,hint:()=>current?[current.jp,current.word+" · "+current.kana+" · "+current.meaning]:null};
+  function markHint(){
+    assisted=true;
+    localStorage.setItem("tera-hint",String(current.rev));
+  }
+  function hint(){
+    if(!current)return null;
+    if(current.stage===1||current.stage===2)markHint();
+    return [current.jp,current.kana?current.word+"（"+current.kana+"）　"+current.hint:current.hint||current.beat];
+  }
+  return {start,stop,active:()=>!!session,topic:()=>current,hint};
 }

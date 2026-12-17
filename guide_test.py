@@ -11,7 +11,7 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
     db.init()
     browser=pw.chromium.launch(channel="chrome",args=["--enable-unsafe-swiftshader"])
     page=browser.new_page(viewport={"width":390,"height":844})
-    page.set_default_timeout(14000)
+    page.set_default_timeout(22000)
     errors=[]
     page.on("pageerror", lambda e:errors.append(str(e)))
     page.on("console",lambda m:print(m.text[:250]) if m.type=="error" else None)
@@ -29,6 +29,9 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
     page.route("**/lesson",lesson)
     page.goto(url)
     page.wait_for_selector("#lesson-options button")
+    page.wait_for_selector("#town-portrait canvas[data-ready]")
+    assert guide.lesson()["request"] in page.locator("#chapter-banner").inner_text()
+    assert page.locator("#lesson-options rt").count()==3
     page.screenshot(path="runtime/guided.png")
     assert page.evaluate("document.body.scrollWidth<=innerWidth")
     def choose(label):
@@ -38,37 +41,63 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
             throw new DOMException("blocked","NotAllowedError");
         }});
     }""")
-    choose("Speak")
-    page.get_by_text("Microphone blocked.",exact=False).wait_for()
-    choose("Skip travel")
-    for i in range(5):
+    page.get_by_role("button",name="旅の記録",exact=True).click()
+    assert "N1" in page.locator("#roadbook").inner_text()
+    page.locator("#roadbook button").click()
+    choose("話す")
+    page.get_by_text("マイクを許可してね。",exact=False).wait_for()
+    choose("移動を省く")
+    for i in range(17):
         p=guide.lesson()
-        if i==3:assert p["word"]=="橋"
-        choose(p["options"][int(i==0)])
-        choose("Recap" if i==4 else "Next →")
-    page.get_by_text("4 / 5 correct").wait_for()
-    choose("Keep going")
-    choose("Explore")
-    page.locator('[data-place="store"]').click()
-    choose("一つください · 5 G")
-    choose("Leave")
+        if i==5:assert p["word"]=="橋"
+        if i==6:choose("ヒント")
+        if p["stage"]>0:assert page.locator("#lesson-options rt").count()==0
+        if p["stage"]==2:
+            for letter in p["kana"]:choose(letter)
+            choose("決定")
+        else:
+            choose(p["options"][int(i==0)])
+        if i==16:
+            page.locator("#chapter-banner .restored").wait_for()
+            assert p["reward"] in page.locator("#chapter-banner").inner_text()
+        choose("先へ進む →" if i==16 else "次へ →")
+    assert guide.lesson()["mission"]==1
+    page.reload()
+    page.wait_for_selector("#lesson-options button")
+    assert "第2巻" in page.locator("#chapter-banner").inner_text()
+    choose("散歩")
+    choose("行き先")
+    choose("店")
+    choose("一つください・5 G")
+    choose("はなれる")
     assert quest.status()["coins"]==1
-    choose("Destinations")
-    choose("Inn")
-    page.get_by_text("You look well.",exact=False).wait_for()
-    choose("Leave")
-    choose("Guided lesson")
+    choose("行き先")
+    choose("宿")
+    page.get_by_text("HPはもういっぱいだよ。",exact=False).wait_for()
+    choose("はなれる")
+    choose("レッスン")
     page.wait_for_selector("#lesson-options button")
     page.locator("#town-link").click()
     page.locator("#town-link").click()
     page.wait_for_selector("#lesson-options button")
-    assert guide.lesson()["rev"]==5 and not errors,errors
+    assert guide.lesson()["rev"]==17 and not errors,errors
+    page.set_viewport_size({"width":360,"height":800})
+    import json,sqlite3
+    con=sqlite3.connect(db.DB_PATH)
+    s=guide.load(con)
+    s.update(arc=14,mission=len(guide.ARCS[-1]),completed=sum(map(len,guide.ARCS)))
+    con.execute("update tera_lesson set data=? where id=1",(json.dumps(s),))
+    con.commit()
+    con.close()
+    page.reload()
+    page.wait_for_selector("#lesson-options button")
+    assert "分かれ道" in page.locator("#chapter-banner").inner_text()
+    assert page.evaluate("document.body.scrollWidth<=innerWidth")
+    choose("ヒント")
+    choose(guide.STORY[-1]["options"][0])
+    choose("先へ進む →")
+    assert "旅の終わり" in page.locator("#villager").inner_text()
+    assert not errors,errors
     browser.close()
-    stages=set()
-    for _ in range(80):
-        p=guide.lesson()
-        stages.add(p["stage"])
-        assert guide.reply(guide.Reply(rev=p["rev"],text=p["kana"]))["correct"]
-    assert stages=={0,1,2}
     gc.collect()
-print("Guided travel, missed review, recap, shop, inn, resume and three learning stages passed")
+print("Japanese hints, journal, independent kana recall, unlock, shop and reload passed")

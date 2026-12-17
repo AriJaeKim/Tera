@@ -164,7 +164,7 @@
 #villager small{display:block;color:#c9c7da;line-height:1.4;font-size:14px}
 #villager>div{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
 #quest #villager>button{margin-left:10px;border:0;min-height:24px;padding:1px 8px;color:#ffe0a2}
-#quest #villager>div button:first-child{background:linear-gradient(135deg,#ffe7b8,#e3b977);color:#2c2031}
+#quest #villager>div:not(#lesson-options):not(#lesson-tools) button:first-child{background:linear-gradient(135deg,#ffe7b8,#e3b977);color:#2c2031}
 @media(max-width:760px){
  #town-title{top:10px;left:10px}
  #town-title h2{font-size:21px}
@@ -188,3 +188,50 @@
  #quest header b{font-size:18px}
  #quest header button{padding:5px 8px!important;font-size:12px!important}
 }
+
+#chapter-banner:empty{display:none}
+#chapter-banner{background:#18182aed;border-top:1px solid #b39260;padding:9px 17px;color:#ffdaa0;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
+#chapter-banner span{grid-column:1/-1;color:#f3ebda;font-size:15px;line-height:1.55}
+#quest #chapter-banner button{font-size:13px;padding:3px 10px;min-height:32px;color:#ffdaa0}
+#town.studying #town-scene{height:clamp(260px,calc(100dvh - 425px),690px)}
+#town.studying #town-portrait{top:0;width:175px;height:175px}
+#town.studying #villager{padding-left:185px}
+#villager mark{color:#ffe39e;background:#59472c;border-radius:5px;padding:0 4px}
+#quest #villager #lesson-options>button:only-child{color:#251b31;background:#edca88}
+#quest #chapter-banner span button{margin-left:7px;padding:0 6px;min-height:24px}
+#lesson-options input{flex:1;width:100px;min-width:80px;font-size:18px;padding:6px;border:1px solid #d2b87c;border-radius:8px;background:#12132b;color:#fff}
+#lesson-options section{display:flex;flex-wrap:wrap;gap:5px;width:100%}
+#quest #lesson-options section button{min-width:38px;padding:5px;flex:1}
+#roadbook{margin:auto;max-width:min(92vw,480px);max-height:80dvh;border:1px solid #caa770;background:#18192e;border-radius:16px;color:#efe7d8;padding:20px}
+#roadbook::backdrop{background:#0b0d1cc9}
+#roadbook button{float:right}
+#roadbook h2,#roadbook .here{color:#ffda8e}
+#roadbook p,#roadbook h3{margin:9px 0}
+#roadbook small{display:block;overflow-wrap:anywhere;color:#d6cee7}
+@media(max-width:760px){
+ #town.studying #town-scene{height:clamp(212px,calc(100dvh - 495px),560px)}
+ #town.studying #town-portrait{width:88px;height:88px}
+ #town.studying #villager{padding-left:102px}
+ #town.studying #villager>div{margin-left:-92px;gap:5px;margin-top:11px}
+ #town.studying #villager>small{min-height:35px;font-size:13px}
+ #quest #lesson-tools button{font-size:13px;padding:5px 6px}
+ #quest #town.studying #lesson-tools{display:grid;grid-template-columns:repeat(3,1fr)}
+ #chapter-banner{padding:8px 10px;font-size:12px;gap:4px}
+ #chapter-banner span{font-size:14px}
+ #quest #chapter-banner button{font-size:11px;padding:3px 6px}
+}
+
+#chapter-banner .restored{color:#ffdd92}
+@media(prefers-reduced-motion:no-preference){
+ #chapter-banner .restored{animation:starlight 1.6s ease-out}
+ @keyframes starlight{from{filter:brightness(1.75);text-shadow:0 0 12px #ffce59}to{filter:brightness(1)}}
+}
+
+#lesson-options ruby{font-size:17px}
+#lesson-options rt{font-size:11px;color:#ffe1a2}
+#quest #lesson-options>button:has(ruby){padding:5px 9px}
+
+#memories section{border-top:1px solid #545975;padding:9px 0;margin:8px 0;overflow-wrap:anywhere}
+#memories strong{color:#ffe1aa;display:block;margin-bottom:8px}
+#memories button{margin:2px}
+#memories textarea{display:block;width:100%;min-height:72px;resize:vertical;padding:8px;color:white;background:#171c36;border:1px solid #786e8d;border-radius:9px;font:inherit}

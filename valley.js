@@ -5,7 +5,7 @@ export function walk(root, game, offer) {
   const renderer = new T.WebGLRenderer({antialias:true,alpha:true});
   const dialog=document.createElement("dialog");
   dialog.id="valley";
-  dialog.innerHTML=`<div id="vista"></div><header><b>${game.area} · 参道</b><button>Return</button></header>
+  dialog.innerHTML=`<div id="vista"></div><header><b>${root.placeName()} · 参道</b><button>もどる</button></header>
     <div id="shrine-action"><p role="status"></p><div></div></div>`;
   root.append(dialog);
   dialog.showModal();
@@ -147,22 +147,22 @@ export function walk(root, game, offer) {
     near=atShrine;
     controls.replaceChildren();
     if(!near){
-      hint.textContent="Tap the path or use WASD to walk to the glowing seal.";
+      hint.textContent="道を押すか、方向キーで光る封印まで歩こう。";
       const b=document.createElement("button");
-      b.textContent="Walk to the seal";
+      b.textContent="封印まで歩く";
       b.onclick=()=>target.set(0,1.55,-13);
       controls.append(b);
-    } else if(claimed) hint.textContent="The shrine is quiet. You claimed its potion.";
+    } else if(claimed) hint.textContent="神社は静かだ。薬はもう受け取ったよ。";
     else {
       const [word,kana,meaning]=game.deck[3];
-      hint.textContent="Read "+word+" ("+meaning+") to receive a potion.";
+      hint.textContent="「"+word+"」を読んで薬をもらおう。";
       for(const [,reading] of game.deck){
         const b=document.createElement("button");b.textContent=reading;
         b.onclick=async()=>{
           if(submitting)return;
-          if(reading!==kana){hint.textContent="The seal stays dark. Try "+word+" again.";return;}
+          if(reading!==kana){hint.textContent="まだ暗いね。「"+word+"」をもう一度。";return;}
           submitting=true;claimed=await offer(reading);submitting=false;
-          hint.textContent=claimed?"Seal restored! +1 potion.":"Couldn’t save. Return and try again.";
+          hint.textContent=claimed?"封印が解けた！ 薬を一つもらった。":"保存できません。もどってもう一度試してね。";
           if(claimed)controls.replaceChildren();
         };
         controls.append(b);

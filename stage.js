@@ -79,7 +79,7 @@
       if (next !== mood) {
         mood = next;
         react(mood);
-        status.textContent = speaking ? "Speaking…" : state.busy ? "Thinking…" : "Ready to practice?";
+        status.textContent = speaking ? "話しています…" : state.busy ? "考えています…" : "練習しよう！";
       }
       const voice = state.settings?.voice || "vv:8";
       if (voice !== previousVoice) {
@@ -100,6 +100,6 @@
   } catch(error) {
     console.error(error);
     canvas.hidden = true;
-    status.textContent = "Avatar unavailable · lessons still work";
+    status.textContent = "読み込みに失敗しました。練習は続けられます。";
   }
 })();

@@ -17,3 +17,24 @@ Free downloads can have separate use and redistribution restrictions. Only impor
 ## Other open-source references
 
 [Coric’s Quest](https://github.com/tung/corics-quest) illustrates a compact complete JRPG. [Trial Tower](https://github.com/WhiteMinds/trial-tower) offers another combat reference. [inkjs](https://github.com/y-lohse/inkjs) supports branching dialogue and [py-fsrs](https://github.com/open-spaced-repetition/py-fsrs) schedules reviews. These are research references only. Guided review currently measures spacing in attempts.
+
+## Japanese curriculum
+
+The story, chapter decisions and opening vocabulary scenes are original to Tera. The offline bank in [readings.json](curriculum/readings.json) pairs entries from [Jamie Sinclair’s community JLPT lists](https://github.com/jamsinclair/open-anki-jlpt-decks/tree/1ad66734417aca9dbcca6b2d5ee440cb13ab3ba0) with example sentences. See [MIT notice](curriculum/DECK-LICENSE.txt). The lists credit chyyran/jlpt-anki-decks and tanos.co.uk. Tier assignments are unofficial.
+
+Japanese and English sentence pairs come from [ManyThings](https://www.manythings.org/anki/) and [Tatoeba](https://tatoeba.org/) under [CC BY 2.0 France](https://creativecommons.org/licenses/by/2.0/fr/). Each pair retains its sentence IDs and author credits. The journal credits the current example. The app uses the Japanese side and temporarily blanks targets for practice. Automatic token and reading matching may contain errors. No sentence-by-sentence human review has been performed.
+
+The committed bank is ready for offline use. For a reproducible rebuild, check out the pinned community lists under runtime/decks, place the [2026-02-13 sentence archive](https://www.manythings.org/anki/jpn-eng.zip) at runtime/jpn-eng.zip, and run `env/Scripts/python -X utf8 build_corpus.py`. The script checks the archive SHA-256 because the upstream URL changes. Keep the pinned ordering for existing saves. Changing the bank or mission boundaries requires a progress migration.
+
+## Character continuity and optional mature themes
+
+[Elnath’s flooded road](https://github.com/AriJaeKim/Elnath/blob/0a74a2e/MECHANICS_LOCK.md) records a witnessed event once per contributor and preserves it through retries. Tera applies that pattern to a voluntary choice per companion and chapter. A later greeting recalls the choice. A Japanese learner can practice a kind offer, a request for space or a shared plan without a score penalty. The world state stays in SQLite.
+
+Additional projects reviewed for future development, with no code or assets imported here.
+
+- [Neighborly](https://github.com/ShiJbey/neighborly) (MIT) models directed relationships, personal traits and life events. Borrow the idea of different perspectives on a shared experience.
+- [Ink](https://github.com/inkle/ink) (MIT) and [inkjs](https://github.com/y-lohse/inkjs) support conditional dialogue, reconverging branches and saved story state. Useful when short paired choices grow into multi-scene conversations.
+- [SillyTavern](https://github.com/SillyTavern/SillyTavern) (AGPL-3.0) and [RisuAI](https://github.com/RisuAI/RisuAI) offer character context and lorebook references. Tera keeps user-inspectable facts separate from chat history.
+- [Character Studio](https://github.com/M3-org/CharacterStudio) and [three-vrm](https://github.com/pixiv/three-vrm) are MIT-licensed tools for building and displaying a separate original 3D cast. Each asset still needs its own usage rights. They do not directly import into the Live2D picker.
+
+The official [Miara](https://www.live2d.com/en/learn/sample/miara/) and [Rice](https://www.live2d.com/en/learn/sample/rice-glassfield/) pages specifically flag even the appearance of erotic speech or expression in the sample data terms. Their interactions stay nonsexual. For a future private adult storyline use original, clearly adult characters with suitable rights, separate opt-in and revocable choices. Keep the ordinary learning path fully available.

@@ -260,7 +260,7 @@ export async function buildTown(container, visit) {
     camera.updateProjectionMatrix();
   });
   resize.observe(container);
-  const stops=[["inn",-3.56,-.92,"宿 · Inn"],["store",3.56,-.92,"店 · Shop"],["child",2.64,5.54,"! · Yui"],["chest",-2.65,5.55,"宝 · Chest"],["gate",0,-5.1,"↑ · Gate"]];
+  const stops=[["inn",-3.56,-.92,"宿"],["store",3.56,-.92,"店"],["child",2.64,5.54,"！ユイ"],["chest",-2.65,5.55,"宝箱"],["gate",0,-5.1,"↑ 門"]];
   let leader=hero,follower=friend,pos=leader.sprite.position,goal=pos.clone(),guided=false;
   let route=[],dest=null,previous=0,visible=false;
   function go(x,z,where=null){
@@ -370,6 +370,6 @@ export async function buildTown(container, visit) {
       }else go(endX,endZ);
     },
     show(on){if(on===visible)return;visible=on;if(on)requestAnimationFrame(tick);else{keys.clear();route=[];dest=null;goal.copy(pos);}},
-    chest(taken){chest.visible=!taken;markers[3].textContent=taken?"Empty":"宝 · Chest";}
+    chest(taken){chest.visible=!taken;markers[3].textContent=taken?"空っぽ":"宝箱";}
   };
 }

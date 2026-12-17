@@ -42,9 +42,9 @@ async function listenForAnswer(button, report, signal) {
     node = ctx.createScriptProcessor(2048,1,1);
     source.connect(node);
     node.connect(ctx.destination);
-    button.textContent = "Stop";
+    button.textContent = "止める";
     button.disabled = false;
-    report("Listening… Say the word or the whole sentence.");
+    report("聞いているよ。言葉か文を言ってね。");
     await new Promise(resolve => {
       let silence = 0, voiced = 0;
       button.onclick = resolve;
@@ -69,7 +69,7 @@ async function listenForAnswer(button, report, signal) {
   }
   signal.throwIfAborted();
   if (!chunks.length) throw Error("No audio. Try again or tap a reading.");
-  report("Checking with Whisper…");
+  report("確認中…");
   const form = new FormData();
   form.append("audio",new Blob([encodeWav(chunks,ctx.sampleRate)],{type:"audio/wav"}),"answer.wav");
   const res = await fetch("/api/stt",{method:"POST",body:form,signal});

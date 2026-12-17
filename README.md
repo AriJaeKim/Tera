@@ -4,11 +4,22 @@ Tera is a local Japanese tutor with a selectable Live2D teacher. Run Start.cmd o
 
 ## Hoshikawa
 
-Home opens a five-question guided walk. Miara leads automatically on this host. Answer right away or tap **Skip travel**. The 15 words progress from understanding short Japanese sentences to kana readings and fill-in recall. A mistake brings a word back after two intervening attempts. The guide saves after each answer in SQLite (`tera_lesson`), independently of HP and campaign XP. Recaps are local to the current page.
+The Japanese adventure starts at **里**. Miara leads automatically. The story of the disappearing stars spans 15 arcs from N5 to N1, 75 narrative scenes and 15 reading decisions. The 834 short missions share a town. Their 4,176 distinct words are drawn from community study lists and authored scenes. The levels describe practice difficulty. They do not certify JLPT readiness or cover every exam skill.
 
-Tap the companion for a hint or roleplay about the current word. **Speak** records only on request and lets you confirm the transcript. **Party → Change Live2D companion** switches rigs or imports a trusted runtime ZIP with a single model3 manifest, moc3 and textures. Imported models stay under Kaiwa/data. Fresh installs start with Mao.
+- **▶ 聞く** plays the current sentence. The music note beside the story reads the narration. **ゆっくり** slows speech. N5 adds kana to the sentence and the choices in the first exercise. Those cues disappear for independent recall.
+- **ヒント** gives a Japanese example or clue. Choose the missing word, select its reading and recall it using the kana buttons, keyboard or **話す**. Confirm the transcript before submitting. Listening or taking a hint during reading or recall makes that answer practice. Try again unaided to earn the next diamond.
+- **旅の記録** shows progress, each word’s diamonds and past story scenes. A wrong answer drops one step. Every word, including assigned reviews, must reach three diamonds to unlock the next volume. A decision at the end of each arc unlocks the next chapter. There is no timer, daily limit or forced break.
+- Tap the companion for **会話する** to practice the current situation with the local tutor. **仲間 → Live2Dの仲間を変える** switches rigs or imports a trusted runtime ZIP with a single model3 manifest, moc3 and textures. Imported models stay under Kaiwa/data. Fresh installs start with Mao.
 
-**Explore → Destinations** jumps to a shop, inn, courier, chest or gate. You can also tap signs or use WASD and E. **Adventure** resumes Oath of the Moon. Read kanji to cast spells against three bosses. Two consecutive correct readings unlock Echo for two hits. Ward blocks damage and Burst spends mana. Your choices after each boss affect combat. **Village** returns to town. The campaign is one shared SQLite save (`tera_save`) with revision checks for simultaneous devices. **Adventure → Training grounds** opens the original trail.
+The shared SQLite row `tera_lesson` saves after each answer. Revision checks reject stale answers across devices. Earlier guided saves carry forward their counters and up to two steps per word. Reviews are scheduled by completed volumes, initially after three more volumes, then at increasing intervals capped at 64. A volume includes up to six due reviews. Audio and hint use for the current turn is remembered in that browser. Per-word mastery here means recall in these exercises, including transcript matching, without pronunciation grading.
+
+**散歩 → 行き先** jumps to a shop, inn, courier, chest or gate. **レッスン** resumes the story. **冒険** opens a separate three-boss RPG-JS campaign. Two correct readings unlock a two-hit spell. **村** returns to town. This separate save (`tera_save`) keeps HP and battle XP independent. **冒険 → 練習場** opens the older bilingual trail.
+
+## Companion memory
+
+Open **仲間 → ふたりの記憶**. Answer an optional question or save a short fact. Try a greeting with **あいさつ** three answers later. Each chapter offers a different exchange. You can search, pin or forget entries and edit your own notes. No choice affects lesson progress or unlocks romance. Clearing an entry removes it from the live index. Existing chat history and backups are separate.
+
+The local FastAPI service under `/memory` shares the host SQLite database and access controls. Memories are scoped to the selected companion and shared by devices on the same host profile. This is a single-user application. The server stores explicit notes and chosen exchanges only. Japanese token and kana search use Kaiwa’s tokenizer and SQLite FTS5. Local Ollama and Colibri free chat and roleplay receive at most four retrieved facts, using the latest message and current study word for ranking. No embedding service is required. Cloud model requests skip this retrieval step. Earlier replies that mention memories can still be in conversation history.
 
 ## Mountain trail
 
@@ -60,9 +71,11 @@ The first checks real inference, vocabulary scheduling and speech using a tempor
 Also run these checks from the project root with the app running. They exercise RPG-JS combat, guided review, the campaign and the companion picker with isolated writes.
 
     .\env\Scripts\python -X utf8 quest_test.py
+    .\env\Scripts\python -X utf8 syllabus_test.py
     .\env\Scripts\python -X utf8 guide_test.py
     .\env\Scripts\python -X utf8 campaign_test.py
     .\env\Scripts\python -X utf8 companion_test.py
+    .\env\Scripts\python -X utf8 memory_test.py
 
 ## Licenses
 
