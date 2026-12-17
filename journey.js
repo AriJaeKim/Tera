@@ -1,4 +1,4 @@
-function adventure(react) {
+function adventure(react, name) {
   const panel = document.createElement("section");
   panel.id = "journey";
   panel.innerHTML = `
@@ -91,7 +91,7 @@ function adventure(react) {
         const bonus = result.earned>10 ? " · Stop cleared!" : "";
         report(heard+(result.earned ? "+"+result.earned+" XP" : "Practiced today ✓")+bonus+" · "+reading+" · "+meaning+" — "+translation);
         playTTS(example,1);
-        $("#after").innerHTML = '<button id="save-word">Save for review</button><button id="role">Roleplay with Mao</button><button id="advance">Next →</button>';
+        $("#after").innerHTML = '<button id="save-word">Save for review</button><button id="role">Roleplay with ' + name + '</button><button id="advance">Next →</button>';
         $("#advance").onclick=()=>{
           const next = (i+1)%(data.unlocked*4);
           showCard(next);

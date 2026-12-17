@@ -16,11 +16,25 @@ from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from server import main, db, tts, prompts
 import journey
+import quest
+import companions
+import guide
 import colibri
 colibri.install()
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(journey.router)
+app.include_router(quest.router)
+app.include_router(companions.router)
+app.include_router(guide.router)
+
+@app.get("/landscape/{chapter}")
+def landscape(chapter: int):
+    names = ["painting-valley-night-sky. 2.jpeg","moon-over-mountain.jpeg",
+             "night-landscape-grass-moon.jpeg"]
+    if not 0 <= chapter < len(names):
+        return Response(status_code=404)
+    return FileResponse(ROOT/"VT/backgrounds"/names[chapter])
 owner = dns = ""
 try:
     status = json.loads(subprocess.check_output(["tailscale","status","--json"], timeout=6))
@@ -75,9 +89,9 @@ tts.list_voices = lambda: [dict(id=k, label=v, engine="VOICEVOX") for k,v in voi
     dict(id="local:mei", label="Mei", engine="Open JTalk")]
 original_prompt = prompts.tutor_system_prompt
 def tutor(profile, mode, *args):
-    system = original_prompt(profile, mode, *args).replace("Kaiwa (カイワ)", "Mao (まお)")
+    system = original_prompt(profile, mode, *args).replace("Kaiwa (カイワ)", companions.selected()["name"])
     if mode == "free_chat":
-        system += "\nYou are Mao, a cheerful Japanese tutor. Give a tiny everyday mission. Use one useful word written in kanji in a short sentence, then ask the learner to use it. Reuse their recent vocabulary. Never give the answer before they try."
+        system += "\nYou are a cheerful Japanese tutor. Give a tiny everyday mission. Use one useful word written in kanji in a short sentence, then ask the learner to use it. Reuse their recent vocabulary. Never give the answer before they try."
     return system
 prompts.tutor_system_prompt = tutor
 
@@ -94,13 +108,15 @@ def home():
                      ("Ready to practice some Japanese?", "Tera · Japanese with Mao"),
                      ('/static/manifest.json','/tera.webmanifest')]:
         html = html.replace(old, new)
-    html = html.replace("</head>", '<link rel="stylesheet" href="/studio/journey.css"></head>')
+    html = html.replace("</head>", '<link rel="stylesheet" href="/studio/journey.css"><link rel="stylesheet" href="/studio/campaign.css"></head>')
+    actor = companions.selected()["name"]
+    html = html.replace("Mao", actor).replace("まお先生", actor)
     return HTMLResponse(html.replace("</body>",scripts+"</body>").replace("/static/app.js","/teacher.js"))
 
 @app.get("/tera.webmanifest")
 def manifest():
     data = json.loads((ROOT/"Kaiwa/web/manifest.json").read_text("utf8"))
-    data.update(name="Tera — Japanese with Mao", short_name="Tera")
+    data.update(name="Tera — Japanese adventure", short_name="Tera")
     return Response(json.dumps(data), media_type="application/manifest+json")
 
 @app.get("/teacher.js")
@@ -111,22 +127,31 @@ def teacher():
     js = js[:a] + """    $("#health").innerHTML = dot(h.llm_ready) + " " + llmLabel + "<br>" +
       dot(h.whisper) + " Whisper<br>" + dot(h.voicevox) + (h.voicevox ? " VOICEVOX" : " Open JTalk fallback");
 """ + js[b:]
-    js = js.replace("Kaiwa is ", "Mao is ").replace("カイワです", "まおです")
+    name = companions.selected()["name"]
+    js = js.replace("Kaiwa is ", name+" is ").replace("カイワです", ("まお" if name=="Mao" else name)+"です")
     js = js.replace("カイワ Kaiwa","まお先生").replace("Kaiwa 会話","Tera").replace("Kaiwa (run.sh)","Tera (Start.cmd)").replace("Kaiwa runs", "Tera runs")
     js = js.replace("v.silence >= 1200", "v.silence >= 850")
     js = js.replace('state.audio.play().catch(() => {});','trackSpeech(state.audio); state.audio.play().catch(() => {});')
     js = js.replace("call.audio.src = SILENT_WAV", "trackSpeech(call.audio); call.audio.src = SILENT_WAV")
     js = js.replace('v.voices.some(x => x.engine === "AivisSpeech")', 'true')
+    js = js.replace("まお先生",name)
     return Response(js,media_type="application/javascript")
 
 files = {"core.js":"VT/frontend/libs/live2dcubismcore.min.js",
          "pixi.js":"node_modules/pixi.js/dist/browser/pixi.min.js",
          "live.js":"node_modules/pixi-live2d-display/dist/cubism4.min.js",
-         "sound.js":"sound.js", "journey.js":"journey.js", "stage.js":"stage.js"}
+         "sound.js":"sound.js", "journey.js":"journey.js", "spirits.js":"spirits.js",
+         "guide.js":"guide.js","village.js":"village.js","campaign.js":"campaign.js","party.js":"party.js", "stage.js":"stage.js"}
 
 @app.get("/studio/{name}")
 def studio(name:str):
-    if name == "journey.css":
+    if name=="town.png":
+        return FileResponse(ROOT/"assets"/name,media_type="image/png")
+    if name in ("valley.js","town.js"):
+        return FileResponse(ROOT/name,media_type="application/javascript")
+    if name in ("three.module.min.js","three.core.min.js"):
+        return FileResponse(ROOT/"node_modules/three/build"/name,media_type="application/javascript")
+    if name in ("journey.css", "campaign.css"):
         return FileResponse(ROOT/name)
     return FileResponse(ROOT/files[name]) if name in files else Response(status_code=404)
 

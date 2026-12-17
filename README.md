@@ -1,6 +1,14 @@
 # Tera
 
-Tera is a local Japanese tutor with Mao as the animated teacher. Run Start.cmd on the configured Windows laptop and finish the welcome screen. Keep the host awake while using it from a phone. No automatic login task is installed.
+Tera is a local Japanese tutor with a selectable Live2D teacher. Run Start.cmd on the configured Windows laptop and finish the welcome screen. Keep the host awake while using it from a phone. No automatic login task is installed.
+
+## Hoshikawa
+
+Home opens a five-question guided walk. Miara leads automatically on this host. Answer right away or tap **Skip travel**. The 15 words progress from understanding short Japanese sentences to kana readings and fill-in recall. A mistake brings a word back after two intervening attempts. The guide saves after each answer in SQLite (`tera_lesson`), independently of HP and campaign XP. Recaps are local to the current page.
+
+Tap the companion for a hint or roleplay about the current word. **Speak** records only on request and lets you confirm the transcript. **Party → Change Live2D companion** switches rigs or imports a trusted runtime ZIP with a single model3 manifest, moc3 and textures. Imported models stay under Kaiwa/data. Fresh installs start with Mao.
+
+**Explore → Destinations** jumps to a shop, inn, courier, chest or gate. You can also tap signs or use WASD and E. **Adventure** resumes Oath of the Moon. Read kanji to cast spells against three bosses. Two consecutive correct readings unlock Echo for two hits. Ward blocks damage and Burst spends mana. Your choices after each boss affect combat. **Village** returns to town. The campaign is one shared SQLite save (`tera_save`) with revision checks for simultaneous devices. **Adventure → Training grounds** opens the original trail.
 
 ## Mountain trail
 
@@ -16,7 +24,7 @@ Ollama is the default. An optional Colibri adapter expects a separately managed 
 
 ## Local installation
 
-This checkout uses Python 3.12, Node/npm, Chrome for smoke tests and Tailscale for phone access. It pins Kaiwa and Open-LLM-VTuber as submodules. Only the VTuber model, expression map and Cubism runtime are used. Kaiwa supplies the application, tutor and learning history. The optional ONNX pronunciation disambiguator is absent.
+This checkout uses Python 3.12, Node 26.3.0 on PATH (native TypeScript support for combat), npm, Chrome for smoke tests and Tailscale for phone access. It pins Kaiwa and Open-LLM-VTuber as submodules. Only the VTuber model, expression map and Cubism runtime are used. Kaiwa supplies the application, tutor and learning history. The optional ONNX pronunciation disambiguator is absent.
 
 To rebuild on another Windows x64 machine, clone recursively and run the following in PowerShell from the project folder.
 
@@ -49,6 +57,18 @@ The local URL is http://127.0.0.1:8765. Tailscale Serve on 8445 is already confi
 
 The first checks real inference, vocabulary scheduling and speech using a temporary lesson database. The second tests quest rewards and concurrent writes. The third uses Chrome with a phone viewport and simulated microphone over the configured HTTPS route. Test progress is isolated from learner XP.
 
+Also run these checks from the project root with the app running. They exercise RPG-JS combat, guided review, the campaign and the companion picker with isolated writes.
+
+    .\env\Scripts\python -X utf8 quest_test.py
+    .\env\Scripts\python -X utf8 guide_test.py
+    .\env\Scripts\python -X utf8 campaign_test.py
+    .\env\Scripts\python -X utf8 companion_test.py
+
 ## Licenses
+
+See [sources and companion options](SOURCES.md) for RPG-JS, town graphics and model terms.
+
+This content uses sample data owned and copyrighted by Live2D Inc. The sample data are utilized in accordance with terms and conditions set by Live2D Inc. This content itself is created at the author’s sole discretion.
+
 
 Integration code under AGPL-3.0 as in Kaiwa/LICENSE. VT/LICENSE covers the MIT code. Mao and Cubism have separate Live2D terms, including VT/LICENSE-Live2D.md and the notices in VT/frontend/libs. This is a private local installation. Check those terms before redistribution. JMdict is provided by the Electronic Dictionary Research and Development Group under its own [terms](https://www.edrdg.org/edrdg/licence.html).

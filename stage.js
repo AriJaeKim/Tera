@@ -18,7 +18,14 @@
   const status = stage.querySelector("small");
   const canvas = stage.querySelector("canvas");
   let react = () => {};
-  const challenge = adventure(mood => react(mood));
+  const roster = await api.get("/companions");
+  const actor = roster.actors.find(a=>a.id===roster.active) || roster.actors[0];
+  const name=actor.name;
+  stage.querySelector("strong").textContent=name+" 先生";
+  canvas.setAttribute("aria-label","Talk to "+name);
+  const challenge = adventure(mood => react(mood), name);
+  const quest = campaign(mood => react(mood), challenge, name);
+  partyMenu(roster,canvas,quest,()=>react("joy"));
   const credit = document.createElement("small");
   stage.lastElementChild.append(credit);
   let previousVoice;
@@ -28,23 +35,42 @@
     if (view === "#call-overlay") $("#call-avatar").append(stage);
     else if (view === "#view-chat") $("#messages").before(stage);
     else if (view === "#view-review") $("#review-area").before(stage);
-    else challenge.before(stage);
+    else if (quest.hidden) challenge.before(stage);
+    else if (quest.classList.contains("in-town")) $("#town-portrait").append(stage);
+    else $("#party-slot").append(stage);
   }
   const observer = new MutationObserver(place);
+  document.addEventListener("tera-mode",place);
   slots.forEach(s => observer.observe($(s),{attributeFilter:["class"]}));
   place();
   try {
     window.PIXI = PIXI;
     const app = new PIXI.Application({view:canvas,width:500,height:500,backgroundAlpha:0,antialias:true});
     app.ticker.maxFPS = 30;
-    const [actor] = await api.get("/cast");
+    const [original] = await api.get("/cast");
     const model = await PIXI.live2d.Live2DModel.from(actor.url,{autoInteract:false});
     model.anchor.set(.5,0);
     model.scale.set(1100/model.height);
     model.position.set(250,-25);
     app.stage.addChild(model);
-    react = mood => model.expression(actor.emotionMap[mood]);
-    canvas.onclick = () => react("joy");
+    const core=model.internalModel.coreModel;
+    const miara=actor.name==="Miara";
+    if(miara) core.setPartOpacityById("PartBackgroundAll",0);
+    const lips=model.internalModel.settings.getLipSyncParameters() || [];
+    const ids=lips.length ? lips : ["ParamMouthOpenY"];
+    canvas.dataset.lips=ids.join(",");
+    const expressionCount=model.internalModel.settings.expressions?.length || 0;
+    react = mood => {
+      if(miara && mood==="surprise" && !call.active) model.motion("Flick",0,2);
+      const n=original.emotionMap[mood];
+      if(actor.id==="mao"||n<expressionCount) model.expression(n);
+    };
+    canvas.addEventListener("click",()=>{if(miara && !call.active) model.motion("Tap",0,2);});
+    canvas.addEventListener("pointermove",e=>{
+      const box=canvas.getBoundingClientRect();
+      model.focus((e.clientX-box.left)*500/box.width,(e.clientY-box.top)*500/box.height);
+    });
+    canvas.addEventListener("pointerleave",()=>model.focus(250,250));
     let mood, mouth = 0;
     model.internalModel.on("beforeModelUpdate", () => {
       const audio = call.active ? call.audio : state.audio;
@@ -62,8 +88,9 @@
         credit.textContent = names[voice] ? "VOICEVOX:" + names[voice] : "Open JTalk";
       }
       mouth += ((speaking ? mouthLevel(audio) : 0) - mouth) * .65;
-      model.internalModel.coreModel.setParameterValueById("ParamMouthOpenY", mouth);
-      canvas.dataset.mouth = mouth.toFixed(2);
+      if(miara) core.setPartOpacityById("PartBackgroundAll",0);
+      for(const id of ids)core.setParameterValueById(id,mouth);
+      canvas.dataset.mouth = core.getParameterValueById(ids[0]).toFixed(2);
     });
     document.addEventListener("click", e => {
       const grade = e.target.closest("#grades button");

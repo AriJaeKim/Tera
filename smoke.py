@@ -24,9 +24,12 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
     url = requests.get(local + "/api/setup/phone").json()["url"] or local
     assert requests.get(url+"/adventure").ok
     page.goto(url)
+    page.wait_for_selector("#town-portrait canvas[data-ready]")
+    page.locator("#town-link").click()
     assert "Tera" in page.title()
     assert requests.get(url+"/tera.webmanifest").json()["short_name"]=="Tera"
     page.wait_for_selector('#mao canvas[data-ready]', timeout=18000)
+    page.locator("#training").click()
     page.wait_for_selector("#answers button")
     page.screenshot(path="runtime/mobile.png",full_page=True)
     page.get_by_role("button",name="えき",exact=True).click()
@@ -54,6 +57,9 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
     page.get_by_role("button",name="Next →",exact=True).click()
     assert page.get_by_text("How do you read 駅?").is_visible()
     page.reload()
+    page.wait_for_selector("#town-portrait canvas[data-ready]")
+    page.locator("#town-link").click()
+    page.locator("#training").click()
     page.get_by_text("How do you read 駅?").wait_for()
     assert page.evaluate("document.body.scrollWidth<=innerWidth")
     page.evaluate("Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{throw new DOMException('blocked','NotAllowedError')}})")
