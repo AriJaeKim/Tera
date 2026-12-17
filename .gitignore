@@ -1,0 +1,7 @@
+env/
+runtime/
+node_modules/
+*.log
+*.zip
+__pycache__/
+*.wav
