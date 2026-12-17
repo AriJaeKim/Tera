@@ -2,20 +2,34 @@
 from contextlib import closing
 from functools import lru_cache
 import json
+import time
+from typing import Literal
+import encounters
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from server import db, jp
 from journey import normalize
-from syllabus import ARCS, STORY, LEGACY, ROUTE, BY_WORD, COUNTS, WORDS
+from syllabus import ARCS, STORY, LEGACY, ROUTE, BY_WORD, COUNTS, WORDS, LEVEL, ROOT
 
 router = APIRouter(prefix="/lesson")
+
+
+PLACES=[line.split("|") for line in (ROOT/"places.txt").read_text("utf8").splitlines()]
+GRAMMAR=[line.split("|") for line in (ROOT/"grammar.txt").read_text("utf8").splitlines()]
+assert len(GRAMMAR)==len(ARCS) and all(len(row)==7 for row in GRAMMAR)
+SCENES=json.loads((ROOT/"party.json").read_text("utf8"))
+assert len(SCENES)==len(ARCS)
+assert len(PLACES)==len(ARCS) and all(len(row)==9 for row in PLACES)
+INTERVALS=(600,86400,604800,2592000,7776000)
 
 
 class Reply(BaseModel):
     rev: int = Field(ge=0)
     text: str = Field(min_length=1,max_length=160)
+    skill: Literal["strike","ward","burst","potion"]="strike"
     assisted: bool = False
     spoken: bool = False
+    trial_word: str | None = Field(default=None,max_length=160)
 
 
 def load(c):
@@ -27,6 +41,16 @@ def load(c):
         prior={LEGACY[int(i)].word:min(level,2) for i,level in s.get("levels",{}).items()}
         s.update(arc=0,mission=0,completed=0,skills=prior,queue={},reviews=[],last={},
                  rev=s.get("rev",0),learned=s.get("learned",0),missed=s.get("missed",0))
+    s.setdefault("dialogue",{})
+    s.setdefault("party",encounters.party())
+    s.setdefault("visits",{})
+    s.setdefault("field",0)
+    s.setdefault("calendar",{})
+    # Backfill the words in already completed volumes for saves made before timed reviews.
+    if "clock_version" not in s:
+        for w in s["queue"]:
+            s["calendar"].setdefault(w,[0,0])
+        s["clock_version"]=1
     return s
 
 
@@ -47,6 +71,8 @@ def cards(s):
 def target(s):
     # Rotate between unfinished words before retrying a miss.
     pending=[c for c in cards(s) if s["skills"].get(c.word,0)<3]
+    if not pending:
+        return cards(s)[s["party"]["turn"]%len(cards(s))]
     # Weave old memories between new cards instead of a long review at the end.
     if s["rev"]%3==2:
         reviews=[c for c in pending if c.word in s["reviews"]]
@@ -66,13 +92,41 @@ def reading(sentence):
     return jp.kanji_to_kana(sentence)
 
 
+def members(s):
+    result=["mage"]
+    if s["arc"]>0 or s["field"]>=2:
+        result.append("scout")
+    if s["arc"]>3 or "3" in s["dialogue"]:
+        result.append("guard")
+    return result
+
+
+def remember(s,w,now):
+    when,rank=s["calendar"].get(w,[0,-1])
+    if now>=when:
+        rank=min(len(INTERVALS)-1,rank+1)
+        s["calendar"][w]=[int(now)+INTERVALS[rank],rank]
+
+
+def remaining(s):
+    tier=5-chapter(s)//3
+    return [(date,w) for w,(date,rank) in s["calendar"].items() if rank<3 and LEVEL[w]==tier]
+
+
 def scenario(s):
     a=chapter(s)
     story=STORY[a]
     section=min(4,5*s["mission"]//len(ARCS[a]))
     team=cards(s)
     fragment=ARCS[a][s["mission"]][-1].word if team else ""
-    return dict(request=story["request"].replace("〇",fragment) if team else "",
+    place=PLACES[a]
+    fight=encounters.view(s,a,len(ARCS[a]),len(ARCS[a][s["mission"]])) if team else None
+    history=[dict(speaker=SCENES[int(k)][0],line=SCENES[int(k)][1],
+                  answer=SCENES[int(k)][2+v*2],reply=SCENES[int(k)][3+v*2]) for k,v in s["dialogue"].items()]
+    retained=sum(rank>=3 for _,rank in s["calendar"].values())
+    return dict(retained=retained,finished=s["arc"]==len(ARCS),crew=members(s),history=history,visits=s.get("visits",{}),atlas=[row[0] for row in PLACES],
+                support=s["party"].get("support","mage"),fight=fight,place=place[0],objects=place[2:7:2],field=s["field"],
+                treasures=[row[7] for row in PLACES[:s["arc"]]],request=story["request"].replace("〇",fragment) if team else "",
                 reward=story["reward"].replace("〇",fragment) if team else "",
                 opening=bool(team) and not s["last"],
                 rev=s["rev"],arc=a,mission=s["mission"],route=ROUTE,
@@ -87,16 +141,48 @@ def scenario(s):
                 team=[dict(word=c.word,level=s["skills"].get(c.word,0),review=c.word in s["reviews"]) for c in team])
 
 
-def prompt(s):
+def trial_prompt(p,pending,cursor):
+    date,w=pending[0] if pending[0][0]<=time.time() else pending[cursor%len(pending)]
+    c=BY_WORD[w]
+    return dict(**p,stage=2,location=c.place,word=w,kana=c.kana,jp=c.examples[-1],options=[],
+                english=c.meaning+" · "+c.translations[-1],hint=c.examples[0],reading=reading(c.examples[-1]),
+                ask="もう一度、読めるかな？",trial=len(pending),due=date,credit=c.credits[-1] if c.credits else "")
+
+
+def prompt(s,review=False):
     p=scenario(s)
     story=STORY[p["arc"]]
-    if s["arc"]==len(ARCS):
-        return dict(**p,stage=4,location="gate",word="旅",jp=story["explain"],options=[])
+    if p["finished"]:
+        due=sorted((date,w) for w,(date,_) in s["calendar"].items() if date<=time.time())
+        if review and due:
+            return trial_prompt(p,due,0)
+        return dict(**p,overdue=len(due),stage=4,location="gate",word="旅",jp=story["explain"],options=[])
+    if str(s["arc"]) not in s["dialogue"]:
+        who,line,a,_,b,_,en=SCENES[s["arc"]]
+        return dict(**p,stage=6,location="gate",word=who,speaker=who,jp=line,ask="どうする？",
+                    english=en,hint="どちらでもいいよ。",options=[a,b])
+    step=s["field"]
+    if step<3 and (step==0 or step==1 and s["mission"]>=1 or gate(s)):
+        place=PLACES[p["arc"]]
+        opts=p["objects"]
+        return dict(**p,stage=5,location="gate",word=opts[step],jp=place[step*2+1],
+                    ask="どこ？　上の絵をタッチしてね。",hint="「"+opts[step]+"」をさがしてね。",
+                    english=place[-1],options=opts[step:]+opts[:step])
+    # Two different uses of one construction, separated by half an arc.
+    lesson=s.get("grammar",{}).get(str(s["arc"]),0)
+    if lesson<2 and s["mission"]*4>=(1+2*lesson)*len(ARCS[s["arc"]]):
+        row=GRAMMAR[s["arc"]]
+        return dict(**p,stage=7,location="gate",word=row[2],jp=row[lesson],options=row[2:5],
+                    ask="〇に入るのは？",hint=row[5],english=row[6])
+    if decide(s) and s["arc"]%3==2:
+        pending=remaining(s)
+        if pending:
+            return trial_prompt(p,sorted(pending),s.get("trial_cursor",0))
     if decide(s):
         return dict(**p,stage=3,location="gate",word=story["title"],jp=story["scene"],
                     ask=story["question"],hint=story["hint"],english=story["english"],options=story["options"])
     c=target(s)
-    level=s["skills"].get(c.word,0)
+    level=min(2,s["skills"].get(c.word,0))
     ex=1 if level>0 and len(c.examples)>1 else 0
     sentence=c.examples[ex]
     options=[]
@@ -117,27 +203,85 @@ def prompt(s):
 
 
 def next_mission(s):
+    encounters.camp(s)
     m=s["completed"]
     # Reserve space for first reviews, then revisit older memories when room remains.
-    due=sorted((interval>3,when,w) for w,(when,interval) in s["queue"].items() if when<=m)
-    s["reviews"]=[w for _,_,w in due[:6]] if not gate(s) else []
+    now=time.time()
+    due=sorted((s["calendar"].get(w,[0])[0]>now,interval>3,when,w)
+               for w,(when,interval) in s["queue"].items()
+               if LEVEL[w]>=5-chapter(s)//3 and (when<=m or s["calendar"].get(w,[now+1])[0]<=now))
+    s["reviews"]=[item[-1] for item in due[:6]] if not gate(s) else []
     s["last"]={}
     for w in s["reviews"]:
         s["skills"][w]=2
 
 
+def elapsed_review(s,now):
+    # Admit one overdue word between turns, without changing a prompt already on screen.
+    if gate(s) or len(s["reviews"])>=6 or not s["calendar"]:
+        return
+    candidate=min(((date,w) for w,(date,_) in s["calendar"].items()
+                   if date<=now and w not in s["skills"] and LEVEL[w]>=5-chapter(s)//3),default=None)
+    if candidate:
+        w=candidate[1]
+        s["reviews"].append(w)
+        s["skills"][w]=2
+
+
 def apply(s,answer):
-    if answer.rev!=s["rev"] or s["arc"]>=len(ARCS):
+    if answer.rev!=s["rev"]:
         raise HTTPException(409,"旅の記録が変わりました。")
-    p=prompt(s)
+    p=prompt(s,review=bool(answer.trial_word))
+    if p["stage"]==4 or (p.get("trial") and answer.trial_word!=p["word"]):
+        # An earlier word may have become due while a practice prompt was open.
+        raise HTTPException(409,"復習する言葉が変わりました。")
     before=(s["arc"],s["mission"])
     stage=p["stage"]
-    if stage==3:
+    combat=""
+    if stage==6:
+        if answer.text not in p["options"]:
+            raise HTTPException(422,"選んでください。")
+        choice=p["options"].index(answer.text)
+        s["dialogue"][str(s["arc"])]=choice
+        feedback=SCENES[s["arc"]][3+2*choice]
+        if s["arc"]==3:
+            feedback+="　✦ シオンが仲間になった！"
+        correct=True
+    elif stage==7:
+        correct=answer.text==p["word"]
+        feedback=p["jp"].replace("〇",p["word"]) if correct else p["hint"]
+        if correct:
+            key=str(s["arc"])
+            log=s.setdefault("grammar",{})
+            log[key]=log.get(key,0)+1
+    elif p.get("trial"):
+        correct=normalize(answer.text)==p["kana"] or (answer.spoken and normalize(answer.text) in (p["word"],normalize(p["jp"]),normalize(p["reading"])))
+        feedback=p["word"]+"（"+p["kana"]+"）"
+        now=time.time()
+        if now<p["due"]:
+            feedback+="　練習"
+            s["trial_cursor"]=s.get("trial_cursor",0)+1
+        elif correct and not answer.assisted:
+            remember(s,p["word"],now)
+        elif correct:
+            s["calendar"][p["word"]][0]=int(now)+600
+        elif not correct:
+            s["calendar"][p["word"]]=[int(now)+600,0]
+    elif stage==5:
+        correct=answer.text==p["word"]
+        if correct:
+            s["field"]+=1
+        feedback="見つけた！　"+p["word"] if correct else "ここじゃないよ。もう一度。"
+        if correct and s["arc"]==0 and s["field"]==2:
+            feedback="レン「父の手紙だ！　森までぼくも行くよ！」　✦ レンが仲間になった！"
+    elif stage==3:
         story=STORY[s["arc"]]
         correct=answer.text==story["options"][0]
         feedback=story["explain"] if correct else story["hint"]
         if correct:
+            feedback+="　✦ "+PLACES[s["arc"]][7]
             s["arc"]+=1
+            s["field"]=0
             if s["arc"]<len(ARCS):
                 s["mission"]=0
                 next_mission(s)
@@ -149,45 +293,89 @@ def apply(s,answer):
             valid.update([w,normalize(p["jp"]),normalize(p["reading"])])
         correct=text in valid
         feedback=w+"（"+p["kana"]+"）"
+        combat=encounters.turn(s,p,answer.skill,correct,answer.assisted)
         s["last"][w]=s["rev"]
         if correct and not answer.assisted:
+            if stage==2 and s["skills"].get(w)!=3:
+                remember(s,w,time.time())
             s["skills"][w]=stage+1
-        elif not correct:
+        elif not correct and s["skills"].get(w)!=3:
             s["skills"][w]=max(0,stage-1)
             s["queue"].pop(w,None)
-        if all(s["skills"].get(c.word)==3 for c in cards(s)):
+            s["calendar"].pop(w,None)
+        if s["party"]["damage"]>=p["fight"]["total"] and all(s["skills"].get(c.word)==3 for c in cards(s)):
             s["completed"]+=1
             for c in cards(s):
                 interval=min(64,s["queue"].get(c.word,(0,1))[1]*3)
                 s["queue"][c.word]=[s["completed"]+interval,interval]
+                if c.word not in s["calendar"]:  # partially completed legacy save
+                    remember(s,c.word,time.time())
                 del s["skills"][c.word]
             s["mission"]+=1
             next_mission(s)
+        elif s["rev"]%3==0:
+            elapsed_review(s,time.time())
     s["rev"]+=1
-    s["learned" if correct else "missed"]+=1
-    return dict(correct=correct,feedback=feedback,advanced=before!=(s["arc"],s["mission"]),next=prompt(s))
+    if stage<4 or stage==7:
+        s["learned" if correct else "missed"]+=1
+    return dict(correct=correct,feedback=feedback,combat=combat,advanced=before!=(s["arc"],s["mission"]),next=prompt(s,review=p["finished"]))
 
 
 @router.get("")
-def lesson():
+def lesson(review: bool=False):
     with closing(db._conn()) as c, c:
-        return prompt(load(c))
+        return prompt(load(c),review)
 
 
 @router.get("/preview")
 def preview(arc: int=0, mission: int=0, index: int=0, stage: int=0):
     """Create a disposable prompt from the curriculum without opening a learner DB."""
-    if not 0<=arc<len(ARCS) or not 0<=mission<len(ARCS[arc]) or not 0<=stage<=3:
+    if not 0<=arc<len(ARCS) or not 0<=mission<len(ARCS[arc]) or stage not in (0,1,2,3,5,6,7):
         raise HTTPException(422,"Unknown scene")
+    if stage==7:
+        mission=(len(ARCS[arc])+3)//4
+        index=0
     team=ARCS[arc][mission]
     if not 0<=index<len(team):
         raise HTTPException(422,"Unknown word")
     if stage==3:
         mission=len(ARCS[arc])
-    s=dict(arc=arc,mission=mission,rev=0,learned=0,missed=0,reviews=[],last={},
-           skills={c.word:3 if i<index else stage if i==index else 0 for i,c in enumerate(team)},
+    s=dict(arc=arc,mission=mission,dialogue={} if stage==6 else {str(arc):0},calendar={},party=encounters.party(),rev=0,learned=0,missed=0,reviews=[],last={},field=0 if stage==5 else 3,
+           skills={c.word:3 if i<index else min(stage,2) if i==index else 0 for i,c in enumerate(team)},
            completed=sum(map(len,ARCS[:arc]))+mission)
+    s["grammar"]={str(arc):0 if stage==7 else 2}
     return dict(**prompt(s),preview=True,index=index)
+
+
+class Camp(BaseModel):
+    rev: int = Field(ge=0)
+    region: int = Field(ge=0,lt=len(ARCS))
+    support: Literal["mage","scout","guard"]
+
+
+def save(c,s):
+    c.execute("INSERT OR REPLACE INTO tera_lesson VALUES(1,?)",(json.dumps(s,ensure_ascii=False),))
+
+
+@router.post("/camp")
+def camp(choice: Camp):
+    with closing(db._conn()) as c, c:
+        c.execute("BEGIN IMMEDIATE")
+        s=load(c)
+        if s["rev"]!=choice.rev:
+            raise HTTPException(409,"旅の記録が変わりました。")
+        if choice.support not in members(s):
+            raise HTTPException(409,"まだ仲間ではありません。")
+        key=str(choice.region)
+        first=key not in s["visits"]
+        if first:
+            s["visits"][key]=choice.support
+            s["party"]["xp"]+=5
+            s["party"]["potions"]=min(9,s["party"]["potions"]+1)
+        s["party"]["support"]=choice.support
+        s["rev"]+=1
+        save(c,s)
+        return dict(rev=s["rev"],first=first,support=choice.support,visits=s["visits"])
 
 
 @router.post("")
@@ -196,5 +384,5 @@ def reply(answer: Reply):
         c.execute("BEGIN IMMEDIATE")
         s=load(c)
         result=apply(s,answer)
-        c.execute("INSERT OR REPLACE INTO tera_lesson VALUES(1,?)",(json.dumps(s,ensure_ascii=False),))
+        save(c,s)
         return result

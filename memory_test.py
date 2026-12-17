@@ -75,7 +75,7 @@ with TemporaryDirectory() as d, ExitStack() as cleanup:
     assert "一人でも" not in retrieve("橋")
     for i in range(3):
         p=guide.lesson()
-        guide.reply(guide.Reply(rev=p["rev"],text=p["kana"]))
+        guide.reply(guide.Reply(rev=p["rev"],text=p["options"][0] if p["stage"]>=5 else p["kana"]))
     assert "一人でも" in listing()["callback"] and "一人でも" in retrieve("橋")
     gc.collect()
 print("Companion isolation, search, pin, forget, stale edits, concurrent promise and delayed callback passed")

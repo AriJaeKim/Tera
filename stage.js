@@ -74,7 +74,7 @@
     let mood, mouth = 0;
     model.internalModel.on("beforeModelUpdate", () => {
       const audio = call.active ? call.audio : state.audio;
-      const speaking = audio && !audio.paused && !audio.ended;
+      const speaking = audio && !audio.sidekick && !audio.paused && !audio.ended;
       const next = speaking ? "joy" : state.busy ? "smirk" : "neutral";
       if (next !== mood) {
         mood = next;

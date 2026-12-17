@@ -257,7 +257,7 @@ function campaign(react, training, name) {
     const area=areas[game.chapter];
     const bond={pact:"きつねと友達になった",blade:"きばの剣を持っている"}[game.bond]||"旅を始めたばかりの仲間";
     startSession("roleplay",{custom:{title:lesson?.title||"月のまほうつかい・"+area,
-      setting:lesson?"星川の里。"+(lesson.beat?lesson.beat+" ":"")+"この場面をいっしょに練習する：「"+lesson.jp+"」"
+      setting:lesson?lesson.place+"。"+(lesson.history||[]).slice(-2).map(e=>e.speaker+"「"+e.line+"」あなた「"+e.answer+"」"+e.speaker+"「"+e.reply+"」").join("")+(lesson.beat?lesson.beat+" ":"")+"この場面をいっしょに練習する：「"+lesson.jp+"」"
         :area+"での冒険。"+(lines[game.phase]?.[2]||foes[game.chapter]+"とたたかっている。")+" 二人の今："+bond+"。",
       ai_role:name+"。いっしょに旅をする月のまほうつかい",user_role:"文字を読んでまほうを使う冒険者",
       description:"日本語だけで話してください。英語、ローマ字、翻訳は使わないでください。JLPT "+tier+"レベルの言葉と文法で、短い文で話してください。まず今の場面が分かるように一文で言ってから、「"+word+"」を使った短い質問を一つだけしてください。役のまま、私の返事を待ってください。"}});

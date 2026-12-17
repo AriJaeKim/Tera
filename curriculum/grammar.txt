@@ -1,0 +1,15 @@
+橋の上〇男の子がいます。|川の中〇魚がいます。|に|を|で|どこにいる？|Mark the place where someone or something exists.
+レンは手紙〇読みます。|ミアラはパン〇食べます。|を|で|に|何をする？|Mark the object of the action.
+ユイの歌〇聞きたいです。|白いはこ〇あけたいです。|を|で|と|何をしたい？|Identify what the speaker wants to hear or open.
+竹の道を忘れない〇、地図をかきます。|音がよく聞こえる〇、少し静かにしましょう。|ように|ながら|そうに|そうなることを願っています。|Identify the result the action is intended to bring about.
+船に乗る〇、切符を買ってください。|港を出る〇、風を調べます。|前に|あとで|ながら|どちらが先ですか。|The second action happens before the first.
+灯台の火が消えて〇。困ったね。|母の絵をなくして〇。どうしよう。|しまった|おこう|みよう|残念な気持ちです。|The speaker regrets something that has already happened.
+声が買える〇、心まで買えるわけではない。|値段が高い〇、本物とは限らない。|からといって|に比べて|に向かって|それだけでは決められないよ。|Challenge an assumption based on one fact.
+記録を調べる〇、同じ名前が出てくる。|この本を開く〇、違うページが消える。|たびに|次第で|にあたって|一度だけじゃない。|Something happens each time the action is repeated.
+橋を渡ろうと〇、影が動いた。|名前を呼ぼうと〇、声が消えた。|したとき|するため|したままで|ちょうどその時だ。|Something intervened just as an action was about to start.
+砂が落ちる〇、祖母の声が遠ざかる。|谷の奥へ進む〇、時計の針が速くなる。|につれて|を機に|にわたって|二つの変化が同時に進む。|Two changes progress together.
+兄は人々を守る〇、地図を偽造した。|追っ手を惑わす〇、星の位置まで変えた。|ために|に反して|に限り|兄の目的を考えよう。|Identify the cartographer’s purpose.
+証言〇、議会は調査を始めた。|新たな記録〇、議会は決定を見直した。|を受けて|を余儀なく|に越したことはなく|何が行動のきっかけになった？|An event prompts an official response.
+門を守る者〇、命令の意味を問うべきだ。|記録を預かる者〇、沈黙の重みを知るべきだ。|たるもの|に至るまで|を皮切りに|その立場に伴う責任だ。|Express a duty that comes with a role.
+父は別れの言葉〇、宛名だけを残した。|星守は弁明〇、静かに橋を去った。|すら口にせず|に即して|をもって|一言も発しなかった。|Emphasize that not even these words were spoken.
+夜が明ける〇、川面に無数の星が戻った。|門が開く〇、待ちわびた声が谷を満たした。|や否や|をよそに|に先立ち|間を置かずに起こった。|The second event follows immediately.

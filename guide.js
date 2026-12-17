@@ -1,4 +1,4 @@
-function lessonGuide(line,name,world,explore,react){
+function lessonGuide(line,name,world,explore,react,roam){
   let session,current,assisted=false;
   let demo=new URLSearchParams(location.search).get("preview")==="1";
   function leavePreview(){
@@ -38,6 +38,10 @@ function lessonGuide(line,name,world,explore,react){
     return preview(p.arc,0,0,3);
   }
   const town=line.closest("#town");
+  const scene=town.querySelector("#town-scene");
+  const overlay=document.createElement("div");
+  overlay.id="region-hud";
+  scene.append(overlay);
   const banner=document.createElement("aside");
   banner.id="chapter-banner";
   banner.lang="ja";
@@ -68,6 +72,7 @@ function lessonGuide(line,name,world,explore,react){
     session=current=null;
     banner.replaceChildren();
     town.classList.remove("studying");
+    overlay.replaceChildren();
     journal.close();
   }
   function book(p){
@@ -75,15 +80,36 @@ function lessonGuide(line,name,world,explore,react){
     button(journal,"閉じる",()=>journal.close());
     element(journal,"h2","旅の記録");
     element(journal,"p",p.mastered+" / "+p.total+" 語　·　"+p.completed+" 冊 完了");
+    element(journal,"p","一週間後の復習までできた言葉　"+p.retained+" / "+p.total+" 語");
+    element(journal,"small","復習の目安　10分 → 1日 → 7日 → 30日 → 90日");
     element(journal,"p","① 聞く　② 読む　③ 思い出す");
     element(journal,"small","すべての言葉に ◆ が三つそろうと、次の巻へ進めるよ。");
     for(const card of p.team){
       element(journal,"p",(card.review?"↻ ":"")+card.word+"　"+"◆".repeat(card.level)+"◇".repeat(3-card.level));
     }
+    element(journal,"h3","旅の仲間");
+    element(journal,"p","あなた ・ 子どものとき、宿で字をならった。今は、字が読めない人に手紙を読んであげる。");
+    element(journal,"p","ミアラ ・ 宿の娘。母がわすれた人をさがす。MP +1");
+    if(p.crew.includes("scout"))element(journal,"p","レン ・ 手紙をはこぶ少年。父が帰らない。攻撃 +2");
+    if(p.crew.includes("guard"))element(journal,"p","シオン ・ 門を守っていた騎士。地図をかいた兄をさがす。３ターンごとに守る。");
+    if(p.arc>=2)element(journal,"p","ユイ ・ 小さいとき、山で道がわからなくなった。おばあちゃんの歌を聞いて、家に帰った。今は自分が歌う。");
+    if(p.arc>=5)element(journal,"p","ミアラの母 ・ 宿の窓から見えない灯台を、毎晩かいていた。");
+    if(p.arc>=8)element(journal,"p","橋守 ・ 洪水の夜から、橋を渡る人の名前を一人ずつ覚えてきた。");
+    if(p.arc>=11)element(journal,"p","レンの父 ・ 自ら記憶の運び手を志願した。息子には一通の手紙を残した。");
+    if(p.arc>=12)element(journal,"p","シオンの兄 ・ 逃げる人々の足取りを隠すため、自分の地図に嘘を描いた。");
+    for(const event of p.history){
+      const entry=element(journal,"details","");
+      element(entry,"summary",event.speaker+" ・ "+event.line);
+      element(entry,"p","「"+event.answer+"」");
+      element(entry,"p",event.reply);
+    }
     if(p.request)element(journal,"p",p.request);
+    if(p.fight)element(journal,"p","Lv."+p.fight.level+"　"+p.fight.xp+" XP　勝ち "+p.fight.wins+"　薬 "+p.fight.potions);
+    if(p.treasures.length)element(journal,"p","宝物　"+p.treasures.join(" ・ "));
     element(journal,"h3","星川の旅路");
     for(const [i,arc] of p.route.entries()){
-      const cleared=i<p.arc||p.stage===4;
+      if(i%3===0)element(journal,"h3",arc.tier+" ・ "+arc.chapter);
+      const cleared=i<p.arc||p.finished;
       const row=element(journal,"p",(cleared?"✓ ":i===p.arc?"▶ ":"◇ ")+arc.tier+"　"+arc.title+"　"+(cleared?arc.missions:i===p.arc?p.mission:0)+"/"+arc.missions);
       if(i===p.arc)row.className="here";
     }
@@ -122,11 +148,38 @@ function lessonGuide(line,name,world,explore,react){
     if(!keepHint)assisted=!p.preview&&localStorage.getItem("tera-hint")===String(p.rev);
     current=p;
     town.classList.add("studying");
-    world.guide(p.location,instant);
+    let skill="strike",locked=false;
+    world.region(p,answer);
+    if(instant)world.arrive();
+    function hud(data){
+      overlay.replaceChildren();
+      const arc=data.route[data.arc];
+      const location=element(overlay,"section","");
+      element(location,"small",arc.tier+"　"+arc.chapter+" ・ "+arc.part+"/3");
+      element(location,"b",data.place);
+      if(data.trial){
+        element(location,"small","復習　"+data.trial+"語");return;
+      }
+      if(data.stage>=3)return;
+      const f=data.fight;
+      const stats=element(overlay,"aside","Lv."+f.level+"　♡ "+f.hp+"/"+f.maxhp+"　MP "+f.mana);
+      element(stats,"small",({mage:name,scout:"レン",guard:"シオン"})[data.support]+"　"+(3-f.turn%3)+"T");
+      if(!f.enemy){
+        element(stats,"small","✦ 勝利　"+f.xp+" XP");return;
+      }
+      const foe=element(overlay,"article","");
+      const art=element(foe,"div","");
+      art.innerHTML=spiritArt(f.kind).replaceAll('id="fur"','id="roam-fur"').replaceAll('id="iron"','id="roam-iron"').replaceAll("#fur","#roam-fur").replaceAll("#iron","#roam-iron");
+      element(foe,"b",(f.boss?"★ ":"")+f.name+" "+f.enemy+"/"+f.total);
+      const hp=element(foe,"progress","");
+      hp.max=f.total;hp.value=f.enemy;
+      element(foe,"small",f.incoming?"次の攻撃 −"+f.incoming:"休み");
+    }
+    hud(p);
     function progress(data){
       const arc=data.route[data.arc];
       banner.replaceChildren();
-      const label=data.stage===4?"終章":data.stage===3?"分かれ道":"第"+(data.mission+1)+"巻 / "+arc.missions;
+      const label=data.stage===7?"ことばの使い方":data.trial?"章の復習":data.stage===6?"出会い":data.stage===5?"探索 "+(data.field+1)+"/3":data.stage===4?"終章":data.stage===3?"分かれ道":"第"+(data.mission+1)+"巻 / "+arc.missions;
       const title=element(banner,"b",data.tier+"　"+data.title+"　"+label);
       title.lang="ja";
       const count=data.team.length?data.team.filter(c=>c.level===3).length+"/"+data.team.length+" ◆　":"";
@@ -134,7 +187,7 @@ function lessonGuide(line,name,world,explore,react){
         const beads=button(banner,count+"旅の記録",()=>book(data));
         beads.setAttribute("aria-label","旅の記録");
       }
-      const narration=data.opening?data.request:data.beat;
+      const narration=data.opening&&data.stage<3?data.request:data.beat;
       const beat=element(banner,"span",narration);
       button(beat,"♪",()=>playTTS(narration,1)).setAttribute("aria-label","物語を聞く");
     }
@@ -152,6 +205,9 @@ function lessonGuide(line,name,world,explore,react){
       const type=element(bar,"select","");
       type.setAttribute("aria-label","Exercise");
       ["Listen","Read","Recall","Story decision"].forEach((label,i)=>type.add(new Option(label,i)));
+      type.add(new Option("Field quest",5));
+      type.add(new Option("Party scene",6));
+      type.add(new Option("Grammar",7));
       type.value=p.stage;
       type.onchange=()=>preview(p.arc,p.stage===3?0:p.mission,p.index,Number(type.value));
       button(bar,"Next mission",()=>p.mission+1<p.route[p.arc].missions?
@@ -162,7 +218,7 @@ function lessonGuide(line,name,world,explore,react){
     line.innerHTML='<strong></strong><p lang="ja"></p><small role="status"></small><div id="lesson-options"></div><div id="lesson-tools"></div>';
     const title=line.querySelector("strong"),phrase=line.querySelector("p"),status=line.querySelector("small");
     const choices=line.querySelector("#lesson-options"),tools=line.querySelector("#lesson-tools");
-    title.textContent=name+" · "+["耳をすます","読み方","思い出す","決断","旅の終わり"][p.stage];
+    title.textContent=p.speaker||name+" · "+["聞く","読み方","思い出す","決断","旅の終わり","さがそう","","文法"][p.stage];
     function sentence(){
       if(p.stage>=3){phrase.textContent=p.jp;return;}
       const [before,after]=p.jp.split(p.word);
@@ -172,29 +228,57 @@ function lessonGuide(line,name,world,explore,react){
     }
     sentence();
     status.textContent=p.ask||"おかえりなさい。";
-    const lock=()=>line.querySelectorAll("button,input").forEach(b=>b.disabled=true);
+    if(p.trial){
+      const due=new Date(p.due*1000);
+      status.textContent+=due>Date.now()?"　次の復習 "+due.toLocaleString()+" ・ Practice until then":"　残り "+p.trial;
+    }
+    if(p.stage<3&&p.fight?.enemy&&!p.preview){
+      const bar=element(line,"nav","");
+      bar.id="field-skills";
+      choices.before(bar);
+      const f=p.fight;
+      for(const [id,label] of [["strike","⚔ 攻撃 +1 MP"],["ward","◇ 守る"],["burst","✦ 大技 −2 MP"],["potion","薬 ×"+f.potions]]){
+        const b=button(bar,label,()=>{
+          skill=id;
+          for(const item of bar.children)item.setAttribute("aria-pressed",String(item===b));
+        });
+        b.dataset.move=id;
+        b.disabled=id==="burst"&&f.mana<2||id==="potion"&&(!f.potions||f.hp>=f.maxhp);
+        b.setAttribute("aria-pressed",String(id==="strike"));
+      }
+    }
+    const lock=()=>{
+      locked=true;
+      line.querySelectorAll("button,input").forEach(b=>b.disabled=true);
+    };
     async function answer(text,spoken=false){
-      if(!text.trim())return;
+      if(!text.trim()||locked&&!spoken)return;
       if(p.preview){
-        const correct=p.stage===3?text===p.options[0]:[p.word,p.kana,p.jp,p.reading].includes(text.trim());
+        const correct=p.stage===6||p.stage>=3&&p.options[0]===text||p.stage<3&&[p.word,p.kana,p.jp,p.reading].includes(text.trim());
         status.textContent=(correct?"Correct! ":"Try again. ")+p.english;
         react(correct?"joy":"surprise");
+        if(p.stage===5&&correct)world.approach(p.objects.indexOf(text));
         if(spoken){choices.replaceChildren();button(choices,"Next →",()=>skip(p));}
         return;
       }
       lock();
       state.audio?.pause();
       try{
-        const res=await fetch("/lesson",{method:"POST",signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({rev:p.rev,text,spoken,assisted})});
+        const res=await fetch("/lesson",{method:"POST",signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({rev:p.rev,text,spoken,assisted,skill,trial_word:p.trial?p.word:null})});
         if(res.status===409)return start();
         if(!res.ok)throw Error();
-        const {correct,next,feedback,advanced}=await res.json();
+        const {correct,next,feedback,advanced,combat}=await res.json();
         if(signal.aborted)return;
         localStorage.removeItem("tera-hint");
         react(correct?"joy":"surprise");
+        if(p.stage===5)world.approach(p.objects.indexOf(text));
+        line.querySelector("#field-skills")?.remove();
+        current=next;
+        if(p.stage<3&&!advanced)hud(next);
+        if(combat)overlay.querySelector("article")?.animate([{transform:"translateX(-10px)",filter:"brightness(2)"},{transform:"translateX(0)"}],{duration:330});
         phrase.textContent=p.jp;
-        title.textContent=advanced?(p.stage===3?"✦ 章をクリア！":"✦ 一巻、完成！"):correct?"正解！":"もう一度やってみよう。";
-        status.textContent=feedback+(correct&&assisted?"　今度はヒントなしで！":"");
+        title.textContent=p.stage===6?p.speaker:advanced?(p.stage===3?(p.arc%3===2?"✦ "+p.tier+" クリア！":"✦ 旅の宝物！"):"✦ 一巻、完成！"):correct?"正解！":"もう一度やってみよう。";
+        status.textContent=(combat?combat+" ・ ":"")+feedback+(correct&&assisted?"　今度はヒントなしで！":"");
         choices.replaceChildren();
         tools.replaceChildren();
         progress(next);
@@ -206,7 +290,7 @@ function lessonGuide(line,name,world,explore,react){
         }
         button(choices,advanced?"先へ進む →":"次へ →",()=>show(next));
         playback(false);
-        playTTS(p.jp,1);
+        partyVoice(p.speaker,p.stage===6||p.stage===7?feedback:p.jp,1);
       }catch{
         if(signal.aborted)return;
         status.textContent="保存を確認できません。";
@@ -214,7 +298,7 @@ function lessonGuide(line,name,world,explore,react){
         button(choices,"読み直す",start);
       }
     }
-    for(const option of shuffle(p.options)){
+    for(const option of shuffle(p.stage===5?p.objects:p.options)){
       const choice=button(choices,option,()=>answer(option));
       if(p.furigana?.[option]){
         choice.setAttribute("aria-label",option);
@@ -226,6 +310,10 @@ function lessonGuide(line,name,world,explore,react){
     if(p.kana_context){
       element(phrase,"small",p.kana_context);
     }
+    if(p.stage===4&&p.overdue)button(choices,"星の復習 ・ "+p.overdue+"語",async()=>{
+      const response=await fetch("/lesson?review=true",{signal});
+      if(response.ok)show(await response.json());
+    });
     if(p.stage===2){
       const input=element(choices,"input","");
       input.placeholder="ひらがな";
@@ -245,11 +333,20 @@ function lessonGuide(line,name,world,explore,react){
       choices.before(help);
       help.lang="en";
       help.hidden=true;
-      help.textContent=["Listen and choose the missing word.","Choose the reading.","Enter the reading in hiragana.","Story clue"][p.stage]+" "+p.english;
+      help.textContent=["Listen and choose the missing word.","Choose the reading.","Enter the reading in hiragana.","Story clue","","Tap a location.","Choose a reply.","Fill the gap."][p.stage]+" "+p.english;
       const toggle=button(tools,"English hint",()=>{
         help.hidden=!help.hidden;
+        if(!help.hidden&&p.stage<3&&current===p)markHint();
         toggle.textContent=help.hidden?"English hint":"Hide English";
       });
+    }
+    function partyVoice(speaker,text,speed){
+      const voice={"レン":"vv:3","シオン":"vv:2","ユイ":"vv:14"}[speaker];
+      if(!voice)return playTTS(text,speed);
+      state.audio?.pause();
+      state.audio=new Audio("/api/tts?"+new URLSearchParams({voice,text,speed}));
+      state.audio.sidekick=true;
+      state.audio.play().catch(()=>{});
     }
     function playback(question){
       function listen(speed){
@@ -257,11 +354,12 @@ function lessonGuide(line,name,world,explore,react){
           markHint();
           status.textContent="音を聞いて練習しよう。あとでもう一度。";
         }
-        playTTS(p.jp,speed);
+        partyVoice(p.speaker,p.jp,speed);
       }
       button(tools,"▶ 聞く",()=>listen(1));
       button(tools,"ゆっくり",()=>listen(.72));
       if(!p.preview)button(tools,"散歩",explore);
+      button(tools,"世界地図",()=>roam(current));
       if(p.english)english();
       if(p.preview)button(tools,"Skip →",()=>skip(p));
     }
@@ -283,13 +381,13 @@ function lessonGuide(line,name,world,explore,react){
       });
     }
     playback(true);
-    if(p.stage<4)button(tools,"ヒント",()=>{
-      if(p.stage===3){status.textContent=p.ask+"　"+p.hint;return;}
+    if(p.stage!==4)button(tools,"ヒント",()=>{
+      if(p.stage>=3){status.textContent=p.ask+"　"+p.hint;return;}
       if(p.stage>0)markHint();
       status.textContent=p.word+"（"+p.kana+"）　"+p.hint+(p.stage>0?"　練習中":"");
       playTTS(p.hint,1);
     });
-    if(!p.preview)button(tools,"移動を省く",()=>world.guide(p.location,true));
+    if(!p.preview&&p.stage<3)button(tools,"移動を省く",()=>world.arrive());
   }
   function markHint(){
     assisted=true;

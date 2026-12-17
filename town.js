@@ -1,4 +1,5 @@
 import * as T from "./three.module.min.js";
+import {buildLand} from "./lands.js";
 
 // The town lives in the XZ plane. Its pixel-art residents face a tilted camera.
 export async function buildTown(container, visit) {
@@ -219,12 +220,84 @@ export async function buildTown(container, visit) {
     scene.add(shadow,sprite);
     return {sprite,shadow,frames};
   }
+  const firstParty=scene.children.length;
   const hero=actor("#31599b","#583344",0,5.8,true);
   const friend=actor("#6bbada","#e8e0fa",.9,6.59);
+  const scout=actor("#488458","#f4a95f",-1,6.4,true);
+  const guard=actor("#815ab5","#292543",1,7.4);
   actor("#ca7050","#653b36",-3.56,-.92);
   actor("#739550","#412e37",3.56,-.92);
   actor("#b54a79","#f7be64",2.64,5.54);
   actor("#794d81","#413659",0,-5.1);
+  const village=new T.Group();
+  // Only the party members, lights and particles travel.
+  scene.children.slice().forEach((obj,i)=>{
+    if(!obj.isLight&&obj!==motes&&(i<firstParty||i>=firstParty+8))village.add(obj);
+  });
+  scene.add(village);
+  let land=null,area=-1,roaming=false,onEnter=null;
+  const chunks=new Map();
+  const worldX=id=>id%3*32,worldZ=id=>Math.floor(id/3)*32;
+  const worldId=(x,z)=>Math.floor((x+16)/32)+3*Math.floor((z+16)/32);
+  const makeLand=(id,open)=>buildLand(id,{trees,glow,water:river,houseWall:textures.get("wall1"),seed:852+id*97,open});
+  function roster(crew){
+    for(const [key,actor] of [["scout",scout],["guard",guard]]){
+      actor.sprite.visible=actor.shadow.visible=crew.includes(key);
+    }
+  }
+  function stream(id){
+    const wanted=new Set();
+    for(let n=0;n<15;n++){
+      if(Math.abs(worldX(n)-worldX(id))>32||Math.abs(worldZ(n)-worldZ(id))>32)continue;
+      wanted.add(n);
+      if(chunks.has(n))continue;
+      const chunk=makeLand(n,true);
+      chunk.root.position.set(worldX(n),0,worldZ(n));
+      scene.add(chunk.root);chunks.set(n,chunk);
+    }
+    for(const [n,chunk] of chunks)if(!wanted.has(n)){
+      scene.remove(chunk.root);chunk.dispose();chunks.delete(n);
+    }
+    area=id;container.dataset.area=id;
+    sun.position.set(worldX(id)-10,13,worldZ(id)-9);
+    sun.target.position.set(worldX(id),0,worldZ(id));
+    sun.target.updateMatrixWorld();
+    renderer.shadowMap.needsUpdate=true;
+    onEnter(id);
+  }
+  function leaveWorld(){
+    if(!roaming)return;
+    for(const chunk of chunks.values()){scene.remove(chunk.root);chunk.dispose();}
+    chunks.clear();roaming=false;area=-2;onEnter=null;
+    sun.position.set(-10,13,-9);sun.target.position.set(0,0,0);sun.target.updateMatrixWorld();
+    motes.position.set(0,0,0);
+  }
+  const sites=[[-3,-1.4],[0,-2.5],[3,-1.4]];
+  const pins=sites.map((_,i)=>{
+    const b=document.createElement("button");
+    b.className="landmark";b.hidden=true;b.dataset.site=i;container.append(b);return b;
+  });
+  function travel(id){
+    leaveWorld();
+    if(id===area)return;
+    if(land){scene.remove(land.root);land.dispose();land=null;}
+    area=id;
+    village.visible=id===-1;
+    container.dataset.area=id;
+    if(id>=0){
+      land=makeLand(id,false);
+      scene.add(land.root);
+    }
+    const night=[2,7,8,10,12,13].includes(id);
+    sun.color.set(night?0x9bbdff:id===4?0xaacdda:id===14?0xffbc77:0xffd08e);
+    sun.intensity=night?1.45:2.5;
+    scene.fog.color.set(night?0x292451:0xffc6b0);
+    scene.fog.density=night?.031:id===6?.038:.011;
+    renderer.shadowMap.needsUpdate=true;
+    pins.forEach(b=>b.hidden=true);
+    if(!matchMedia("(prefers-reduced-motion: reduce)").matches)
+      renderer.domElement.animate([{opacity:.12},{opacity:1}],{duration:500});
+  }
   // Screen-space tilt shift and warm highlights on the sunlit plane.
   const target=new T.WebGLRenderTarget(1,1);
   const post=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,2);
@@ -289,7 +362,7 @@ export async function buildTown(container, visit) {
     if(!keyboard()||e.ctrlKey||e.altKey||e.metaKey||e.target.matches("input,textarea,select"))return;
     const k=direction(e);
     if(["w","a","s","d","up","left","down","right"].includes(k)){e.preventDefault();keys.add(k);}
-    if(k==="e"&&!e.repeat){
+    if(k==="e"&&!e.repeat&&!roaming){
       const near=stops.find(([,x,z])=>Math.hypot(x-pos.x,z-pos.z)<1.8);
       if(near)visit(near[0]);
     }
@@ -301,7 +374,9 @@ export async function buildTown(container, visit) {
     const r=renderer.domElement.getBoundingClientRect();
     ray.setFromCamera(new T.Vector2((e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height),camera);
     const hit=ray.ray.intersectPlane(floor,new T.Vector3());
-    if(hit)go(hit.x,hit.z);
+    if(hit&&roaming){
+      route=[];goal.set(hit.x,pos.y,hit.z);
+    }else if(hit)go(hit.x,hit.z);
   };
   const projected=new T.Vector3();
   const follow=new T.Vector3(0,0,3.5);
@@ -317,31 +392,58 @@ export async function buildTown(container, visit) {
       const dx=+(keys.has("right")||keys.has("d"))-+(keys.has("left")||keys.has("a"));
       const dz=+(keys.has("down")||keys.has("s"))-+(keys.has("up")||keys.has("w"));
       route=[];dest=null;
+      if(roaming){
+        goal.set(pos.x+dx,pos.y,pos.z+dz);
+      }else{
       const z=T.MathUtils.clamp(pos.z+dz*dt*3.9,-4.85,6.8);
       const bound=z>1.75&&z<5.05?.78:z< -1.42?1.3:4.48;
       pos.x=T.MathUtils.clamp(pos.x+dx*dt*3.9,-4.48,4.48);
       if(Math.abs(pos.x)<=bound)pos.z=z;
       else if(pos.z>1.75&&pos.z<5.05||pos.z< -1.42)pos.x=prevX;
       goal.copy(pos);
+      }
     }
     if(Math.hypot(goal.x-pos.x,goal.z-pos.z)<.045){
       if(route.length){const [x,z]=route.shift();goal.set(x,pos.y,z);}
       else if(dest){const id=dest;dest=null;visit(id);}
     }
     const distance=Math.hypot(goal.x-pos.x,goal.z-pos.z);
-    pos.lerp(goal,Math.min(1,dt*5.2/Math.max(.001,distance)));
+    pos.lerp(goal,Math.min(1,dt*(roaming?7.5:5.2)/Math.max(.001,distance)));
+    if(roaming){
+      const walkable=(x,z)=>{
+        if(x< -15||x>79||z< -15||z>143)return false;
+        const n=worldId(x,z),u=x-worldX(n),v=z-worldZ(n);
+        if(Math.abs(u+4)<1.15||Math.abs(v-3)<1.15)return true;
+        if([0,4,5,8,14].includes(n))return Math.abs(u)<1.35&&v>-.95&&v<12||Math.abs(u)<3.55&&v>=-1&&v<4.8;
+        return Math.abs(u)<13&&v>=-1&&v<13;
+      };
+      if(!walkable(pos.x,pos.z)){
+        if(walkable(prevX,pos.z))pos.x=prevX;
+        else if(walkable(pos.x,prevZ))pos.z=prevZ;
+        else {pos.x=prevX;pos.z=prevZ;}
+        if(!keys.size){goal.copy(pos);route=[];}
+      }
+      const next=worldId(pos.x,pos.z);
+      if(next!==area)stream(next);
+      motes.position.x=pos.x;motes.position.z=pos.z;
+    }
     const walking=Math.hypot(pos.x-prevX,pos.z-prevZ)>.002;
     const buddy=follower.sprite.position;
     if(Math.hypot(pos.x-buddy.x,pos.z-buddy.z)>1.5)buddy.lerp(pos,Math.min(1,dt*3.3));
-    for(const person of [hero,friend]){
+    for(const [companion,side] of [[scout,-1],[guard,1]]){
+      const pt=companion.sprite.position;
+      const x=pos.x+side*1.15,z=pos.z+1.46;
+      pt.lerp(new T.Vector3(x,pt.y,z),Math.hypot(x-pt.x,z-pt.z)>5?1:Math.min(1,dt*6));
+    }
+    for(const person of [hero,friend,scout,guard]){
       const p=person.sprite.position;
-      const h=p.z>1.75&&p.z<5.05?.23:.04;
+      const h=area===-1&&p.z>1.75&&p.z<5.05?.23:.04;
       p.y=h+.76+(walking?.045*Math.abs(Math.sin(now*.014)):0);
       person.shadow.position.set(p.x,h,p.z);
       person.sprite.material.map=person.frames[walking?1+Math.floor(now/145)%2:0];
     }
     if(pos.x!==prevX)leader.sprite.scale.x=pos.x<prevX?-1.14:1.14;
-    follow.lerp(new T.Vector3(pos.x*.48,0,pos.z-1.1),Math.min(1,dt*4));
+    follow.lerp(roaming?new T.Vector3(pos.x,0,pos.z-.5):area===-1?new T.Vector3(pos.x*.48,0,pos.z-1.1):new T.Vector3(pos.x*.19,0,-.64+pos.z*.21),Math.min(1,dt*4));
     camera.position.set(follow.x+1.2,11.2,follow.z+14.2);
     camera.lookAt(follow);camera.updateMatrixWorld();
     waterUniform.t.value=now*.001;motes.position.y=.14*Math.sin(now*.0015);
@@ -349,14 +451,72 @@ export async function buildTown(container, visit) {
     stops.forEach(([,x,z],i)=>{
       projected.set(x,i===3?1.2:1.85,z).project(camera);
       const px=(projected.x+1)*width/2,py=(1-projected.y)*height/2;
-      const b=markers[i];b.hidden=guided||py<5||py>height-35||px<5||px>width-5;
+      const b=markers[i];b.hidden=guided||roaming||py<5||py>height-35||px<5||px>width-5;
       b.style.left=Math.min(width-41,Math.max(41,px))+"px";b.style.top=py+"px";
+    });
+    pins.forEach((b,i)=>{
+      if(b.hidden)return;
+      const [x,z]=sites[i];
+      projected.set(x,1.34,z).project(camera);
+      b.style.left=(width<560?(i+.5)*width/3:Math.min(width-60,Math.max(60,(projected.x+1)*width/2)))+"px";
+      b.style.top=Math.max(109,(1-projected.y)*height/2)+"px";
     });
     renderer.setRenderTarget(target);renderer.render(scene,camera);
     renderer.setRenderTarget(null);renderer.render(post,ortho);
   }
   return {
+    roam(id,change,crew){
+      roster(crew);
+      if(!roaming){
+        travel(-1);village.visible=false;roaming=true;guided=false;
+        leader=hero;follower=friend;pos=hero.sprite.position;
+      }
+      onEnter=change;
+      keys.clear();dest=null;route=[];
+      pos.set(worldX(id)-2,.8,worldZ(id)+3);
+      goal.copy(pos);follow.set(pos.x,0,pos.z-.5);
+      friend.sprite.position.set(pos.x+1,.8,pos.z+.05);
+      stream(id);
+    },
+    walkTo(id){
+      if(!roaming)return;
+      keys.clear();
+      const x=worldX(area)-4,z=worldZ(area)+3;
+      const points=Math.abs(pos.x-x)<1.15?[[x,z]]:[[pos.x,z],[x,z]];
+      points.push([x,worldZ(id)+3],[worldX(id)-2,worldZ(id)+3]);
+      route=points;goal.copy(pos);
+    },
+    region(p,onSite){
+      roster(p.crew);
+      const changed=roaming||area!==p.arc;
+      travel(p.arc);
+      guided=true;leader=friend;follower=hero;pos=leader.sprite.position;
+      const idx=stops.findIndex(s=>s[0]===p.location);
+      const [x,z]=p.stage===5?[0,3.1]:[[-2.3,.25],[2.25,.5],[.3,2.25],[-1.7,2.5],[0,.5]][idx];
+      route=[];dest=null;goal.set(x,.8,z);
+      if(changed||p.preview){
+        pos.copy(goal);hero.sprite.position.set(x>.5?x-1.15:x+1.15,.8,z+.65);
+        follow.set(x*.19,0,-.64+z*.21);
+      }
+      pins.forEach((b,i)=>{
+        b.hidden=p.stage!==5;
+        b.textContent="✦ "+p.objects[i];
+        b.onclick=()=>onSite(p.objects[i]);
+      });
+    },
+    approach(i){
+      const [x,z]=sites[i];
+      goal.set(x*.82,.8,z+1.55);
+      pins.forEach(b=>b.hidden=true);
+    },
+    arrive(){pos.copy(goal);follower.sprite.position.set(pos.x>0?pos.x-1:pos.x+1,.8,pos.z+.4);},
     guide(id,instant=false){
+      roster([]);
+      if(roaming||area!==-1){
+        travel(-1);
+        hero.sprite.position.set(0,.8,5.8);friend.sprite.position.set(.9,.8,6.59);
+        follow.set(0,0,4.7);
+      }
       guided=!!id;
       leader=guided?friend:hero;follower=guided?hero:friend;
       pos=leader.sprite.position;goal.copy(pos);route=[];dest=null;

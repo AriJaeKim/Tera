@@ -1,5 +1,6 @@
 import io, os, sys, wave, threading, json, subprocess
 from functools import lru_cache
+import re
 import requests
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -91,6 +92,10 @@ tts.list_voices = lambda: [dict(id=k, label=v, engine="VOICEVOX") for k,v in voi
     dict(id="local:mei", label="Mei", engine="Open JTalk")]
 original_prompt = prompts.tutor_system_prompt
 def tutor(profile, mode, *args):
+    if mode=="roleplay" and args and isinstance(args[0],dict):
+        level=re.search(r"JLPT (N[1-5])レベル",str(args[0].get("description","")))
+        if level:
+            profile=dict(profile,jlpt_level=level[1])
     system = original_prompt(profile, mode, *args).replace("Kaiwa (カイワ)", companions.selected()["name"])
     if mode in ("free_chat","roleplay"):
         system += "\n日本語だけで話してください。英訳やローマ字は使わず、困ったら短いやさしい例や言い換えで助けてください。"
@@ -155,13 +160,13 @@ files = {"core.js":"VT/frontend/libs/live2dcubismcore.min.js",
          "pixi.js":"node_modules/pixi.js/dist/browser/pixi.min.js",
          "live.js":"node_modules/pixi-live2d-display/dist/cubism4.min.js",
          "sound.js":"sound.js", "journey.js":"journey.js", "spirits.js":"spirits.js",
-         "guide.js":"guide.js","village.js":"village.js","campaign.js":"campaign.js","memory.js":"memory.js","party.js":"party.js", "stage.js":"stage.js"}
+         "roam.js":"roam.js","guide.js":"guide.js","village.js":"village.js","campaign.js":"campaign.js","memory.js":"memory.js","party.js":"party.js", "stage.js":"stage.js"}
 
 @app.get("/studio/{name}")
 def studio(name:str):
     if name=="town.png":
         return FileResponse(ROOT/"assets"/name,media_type="image/png")
-    if name in ("valley.js","town.js"):
+    if name in ("valley.js","town.js","lands.js"):
         return FileResponse(ROOT/name,media_type="application/javascript")
     if name in ("three.module.min.js","three.core.min.js"):
         return FileResponse(ROOT/"node_modules/three/build"/name,media_type="application/javascript")

@@ -1,0 +1,15 @@
+星川の大橋|川の魚を見よう。|魚|あの人に手紙を出そう。|ポスト|右の店でかぎをもらおう。|右の店|星のかぎ|Find the fish, mail a letter, then visit the shop on the right.
+朝の森|朝ごはんを食べよう。|パン|青いびんをとってね。|青い薬|おじいさんの家に行こう。|小さな家|森の手紙|Eat breakfast, take the blue medicine and deliver it to the cottage.
+月の丘|夜の空を見よう。|月|ユイをよんで。歌がいるよ。|ユイ|ふたりで白いはこをあけよう。|白い箱|古い地図|Look at the moon, call Yui, then open the white box together.
+迷いの竹林|高い音が聞こえるね。|鈴|赤いしるしを見つけよう。|赤い布|二本の竹の間を通って。|竹の門|道の鈴|Follow the ringing, the red cloth and the bamboo gate.
+風待ちの港|風の強さを調べよう。|旗|船が流れないようにしよう。|ロープ|風がやんだよ。乗って。|渡し船|船の切符|Check the wind flag, secure the rope and board the ferry.
+岬の灯台|暗い階段を照らして。|ランプ|祖母の言葉を読もう。|手紙|海の向こうまで光を届けよう。|灯台|灯のしずく|Find a lamp, read the letter and light the lighthouse.
+霧の市場|赤い店の話を聞こう。|赤い店|青い服の商人を訪ねよう。|青い店|証拠の印がついた道具を調べて。|白いびん|橋の印|Visit the red and blue stalls, then inspect the white bottle.
+夜の図書館|昔の記録を棚から出そう。|本棚|破れた紙の続きを探して。|切れ端|明かりを近づけて文字を読もう。|ろうそく|失われた一頁|Check the shelf, recover the scrap and bring a candle.
+影の谷橋|顔を隠した人物に声をかけよう。|橋守|彼の記憶にある物を見せよう。|宿の鍵|谷へ続く道を開こう。|鎖|影の通行証|Talk to the keeper, show the key, then release the chain.
+砂時計の谷|流れが逆転した原因を探れ。|砂時計|時を測るため影を確かめよう。|日時計|祖母の声を封じた器を開こう。|記憶の壺|時の砂|Inspect the hourglass and sundial, then open the memory jar.
+星読みの天文台|星の位置を実際に観測しよう。|望遠鏡|変化しない方の図を調べて。|星図・甲|移ろう星を示す方を重ねよう。|星図・乙|真の星図|Observe the sky, then compare charts A and B.
+星川議会堂|議論の経緯を確かめよう。|議事録|長老の本音を聞き出そう。|長老|議決を知らせる音を響かせよう。|鐘|議会の印章|Read the minutes, hear the elder and ring the bell.
+忘却の関所|例外を記した条文に目を通そう。|ただし書き|徴収の対象を量る道具を調べよ。|天秤|記憶を渡さず境を越えよう。|境界の門|無記名の札|Read the exception, inspect the scales and cross the gate.
+星守の墓所|名を刻んだ石を清めよう。|墓碑|星守が書き残した告白を開こう。|遺言状|封印に合う形を確かめよ。|星の紋章|星守の証|Clean the stone, open the will and inspect the star crest.
+星川の源|初めの旅で託されたものを手に。|星の鍵|記憶をせき止めてきた仕掛けを外そう。|水門|かけらを一つずつ水に還そう。|泉|夜明けの星|Bring the star key, unlock the sluice and return the memories to the spring.

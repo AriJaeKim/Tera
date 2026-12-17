@@ -30,6 +30,12 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
     page.goto(url)
     page.wait_for_selector("#lesson-options button")
     page.wait_for_selector("#town-portrait canvas[data-ready]")
+    assert guide.lesson()["stage"]==6 and guide.lesson()["crew"]==["mage"]
+    page.locator("#lesson-options button").first.click()
+    page.locator("#lesson-options").get_by_text("次へ →").click()
+    assert guide.lesson()["stage"]==5
+    page.locator('[data-site="0"]').click()
+    page.locator("#lesson-options").get_by_text("次へ →").click()
     assert guide.lesson()["request"] in page.locator("#chapter-banner").inner_text()
     assert page.locator("#lesson-options rt").count()==3
     assert not page.locator("#preview-controls").count()
@@ -54,6 +60,7 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
     for i in range(17):
         p=guide.lesson()
         if i==5:assert p["word"]=="橋"
+        if i==1:page.locator('[data-move="ward"]').click()
         if i==6:choose("ヒント")
         if p["stage"]>0:assert page.locator("#lesson-options rt").count()==0
         if p["stage"]==2:
@@ -68,6 +75,9 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
     assert guide.lesson()["mission"]==1
     page.reload()
     page.wait_for_selector("#lesson-options button")
+    assert guide.lesson()["stage"]==5
+    page.locator('[data-site="1"]').click()
+    choose("次へ →")
     assert "第2巻" in page.locator("#chapter-banner").inner_text()
     choose("散歩")
     choose("行き先")
@@ -84,7 +94,8 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
     page.locator("#town-link").click()
     page.locator("#town-link").click()
     page.wait_for_selector("#lesson-options button")
-    assert guide.lesson()["rev"]==17 and not errors,errors
+    assert guide.lesson()["rev"]==20 and not errors,errors
+    assert guide.lesson()["crew"]==["mage","scout"]
     page.goto(url.rstrip("/")+"/?preview=1")
     page.wait_for_selector("#preview-controls")
     choose("Skip →")
@@ -99,12 +110,12 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
     assert "rejects" in page.locator(".english-help").inner_text()
     page.get_by_text("Resume lesson",exact=True).click()
     page.wait_for_selector("#lesson-options button")
-    assert guide.lesson()["rev"]==17 and "第2巻" in page.locator("#chapter-banner").inner_text()
+    assert guide.lesson()["rev"]==20 and "第2巻" in page.locator("#chapter-banner").inner_text()
     page.set_viewport_size({"width":360,"height":800})
     import json,sqlite3
     con=sqlite3.connect(db.DB_PATH)
     s=guide.load(con)
-    s.update(arc=14,mission=len(guide.ARCS[-1]),completed=sum(map(len,guide.ARCS)))
+    s.update(arc=14,grammar={"14":2},dialogue={"14":0},field=3,mission=len(guide.ARCS[-1]),completed=sum(map(len,guide.ARCS)))
     con.execute("update tera_lesson set data=? where id=1",(json.dumps(s),))
     con.commit()
     con.close()
@@ -116,6 +127,10 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
     choose(guide.STORY[-1]["options"][0])
     choose("先へ進む →")
     assert "旅の終わり" in page.locator("#villager").inner_text()
+    page.goto(url.rstrip("/")+"/?preview=1")
+    page.get_by_label("Exercise",exact=True).select_option("7")
+    choose(guide.GRAMMAR[0][2])
+    page.get_by_text("Correct!",exact=False).wait_for()
     assert not errors,errors
     browser.close()
     gc.collect()

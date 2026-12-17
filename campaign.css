@@ -242,3 +242,48 @@
 #preview-controls select{min-width:0;width:100%;background:#292d48;color:white;padding:6px;border:1px solid #78728b;border-radius:6px}
 #town.studying:has(#preview-controls) #town-scene{height:clamp(165px,29vh,380px)}
 #quest #lesson-tools button{min-width:0}
+
+#town.studying :is(#town-title,#purse){display:none}
+#region-hud{position:absolute;inset:0;pointer-events:none;color:#fff0c7;text-shadow:0 2px 4px #100e26;z-index:1}
+#region-hud section,#region-hud aside{position:absolute;top:10px;background:#111023bc;padding:6px 10px;border-radius:6px;border:1px solid #dfbd7966}
+#region-hud section{left:10px}
+#region-hud b,#region-hud small{display:block}
+#region-hud section b{font-size:21px;font-family:serif}
+#region-hud aside{right:10px;font-size:13px}
+#region-hud article{position:absolute;right:10%;top:29%;width:128px;text-align:center;filter:drop-shadow(0 3px 5px #171326a6)}
+#region-hud article svg{width:90%;display:block;animation:hoverSpirit 3s ease-in-out infinite}
+#region-hud article b,#region-hud article small{background:#19132ad9;padding:3px;border-radius:4px}
+#region-hud article progress{display:block;width:100%;height:9px;accent-color:#f57561}
+#quest #town-scene .landmark{background:#221832e8;color:#ffdf94;border:1px solid #ffd78d;min-height:40px;box-shadow:0 0 15px #ffc86d69}
+#field-skills{display:flex;gap:5px;margin:9px 0;flex-wrap:wrap}
+#quest #field-skills button{font-size:13px;padding:6px 10px;min-height:36px;flex:auto}
+#quest #field-skills button[aria-pressed=true]{background:#ffdf9e;color:#291e33}
+@media(max-width:760px){
+ #field-skills{margin:16px 0 4px -92px}
+ #quest #field-skills button{font-size:12px;padding:4px}
+ #region-hud section b{font-size:16px}
+ #region-hud section small,#region-hud aside{font-size:10px}
+ #region-hud article{width:90px;right:5%;font-size:11px}
+ #town.studying:has(#field-skills) #town-scene{height:clamp(200px,calc(100dvh - 540px),550px)}
+ #quest #town-scene .landmark{font-size:12px;padding-inline:5px;max-width:31%}
+}
+
+#town.roaming #purse,#town.roaming #town-title span,#wayfinder:empty{display:none}
+#wayfinder{display:flex;gap:6px;padding:10px;flex-wrap:wrap}
+#quest #wayfinder button{flex:auto;min-height:38px;font-size:13px;padding:6px 9px}
+#atlas{margin:auto;padding:20px;width:min(95vw,570px);background:#20203a;color:#ffdf9d;border:1px solid #c09d66;border-radius:16px}
+#atlas::backdrop{background:#0e1025bd}
+#atlas p{margin:10px 0;font-size:13px}
+#atlas>button{float:right}
+#atlas section{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#quest #atlas section button{font-size:14px;padding:7px;min-height:55px}
+#town.roaming #town-scene{height:clamp(260px,47dvh,630px)}
+#town.studying #town-scene .landmark{z-index:2}
+@media(max-width:760px){
+ #town.studying:has(#field-skills) #town-scene{height:clamp(190px,calc(100dvh - 590px),550px)}
+ #quest #town.studying #lesson-tools{grid-template-columns:repeat(4,1fr)}
+ #quest #town.studying #lesson-tools button{padding:3px 1px;font-size:12px;min-height:35px}
+ #quest #town.studying #lesson-options{margin-top:9px}
+ #quest #atlas section button{font-size:12px}
+ #town.studying:has(#preview-controls) #town-scene{min-height:240px}
+}

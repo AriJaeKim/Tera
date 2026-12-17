@@ -11,14 +11,22 @@
   root.querySelector("header").append(jump);
   const line=town.querySelector("#villager");
   let world,selected=null,loading=false;
-  let lesson,guided=true;
+  let lesson,guided=true,journey;
+  function roam(p){
+    guided=false;
+    selected=null;
+    lesson.stop();
+    journey.start(p);
+  }
   function explore(){
+    journey.end();
     guided=false;
     lesson.stop();
     world.guide(null);
     welcome();
   }
   function study(){
+    journey.end();
     guided=true;
     selected=null;
     lesson.start();
@@ -100,7 +108,8 @@
     root.classList.toggle("in-town",on);
     jump.textContent=on?"冒険":"村";
     state.audio?.pause();
-    if(on)guided?study():welcome();
+    if(on&&journey.active())study();
+    else if(on)guided?study():welcome();
     else lesson.stop();
     document.dispatchEvent(new Event("tera-mode"));
     visibility();$("#main").scrollTop=0;
@@ -115,14 +124,15 @@
     town.querySelector("#purse").textContent="HP "+s.hp+"/"+s.maxhp+"　薬 "+s.potions+"個　"+s.coins+" G";
     town.querySelector("#town-title small").textContent="第"+["一","二","三"][s.chapter]+"章　·　月の誓い";
     world?.chest(s.chest);
-    if(!guided&&!selected)welcome();
+    if(!guided&&!selected&&!journey?.active())welcome();
   }
   async function start(){
     if(loading)return;
     loading=true;
     try{
       world=await (await import("/studio/town.js")).buildTown(town.querySelector("#town-scene"),visit);
-      lesson=lessonGuide(line,name,world,explore,react);
+      journey=expedition(town,line,world,name,study,explore);
+      lesson=lessonGuide(line,name,world,explore,react,roam);
       root.lessonHint=lesson.hint;
       root.lessonTopic=lesson.topic;
       refresh();

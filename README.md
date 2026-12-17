@@ -13,14 +13,34 @@ Follow [local installation](#local-installation) to install dependencies and dow
 
 ## Hoshikawa
 
-The Japanese adventure starts at **里**. Miara leads automatically. The story of the disappearing stars spans 15 arcs from N5 to N1, 75 narrative scenes and 15 reading decisions. The 834 short missions share a town. Their 4,176 distinct words are drawn from community study lists and authored scenes. The levels describe practice difficulty. They do not certify JLPT readiness or cover every exam skill.
+Start at **里**. Miara’s mother has forgotten a guest at the inn. A key on the far side of the river leads to a trade in stolen memories. The journey spans five chapters, each with three linked arcs. Ren follows his father’s letters and Shion recognizes her brother’s map. They join through the story. Their answers, the people you meet and recovered treasures appear in **旅の記録**.
+
+| Chapter | Journey | Volumes | New words |
+| --- | --- | ---: | ---: |
+| N5 星のかぎ | Bridge, forest, moon hill | 87 | 433 |
+| N4 消えた道の先 | Bamboo grove, harbor, lighthouse | 84 | 424 |
+| N3 記憶を売る街 | Market, library, shadow bridge | 294 | 1,475 |
+| N2 沈黙の証人 | Valley, observatory, council | 141 | 700 |
+| N1 星を還す者 | Checkpoint, tomb, headwaters | 228 | 1,144 |
+
+The route includes 75 story beats, 15 party conversations, 45 field objectives, 30 grammar prompts and 15 reading decisions. Each grammar pattern returns in a second situation later in the arc. Most of the 834 volumes are vocabulary battles. The 4,176 target words use community difficulty estimates. Examples and dialogue can contain unfamiliar language. This is a practice game with limited grammar coverage and no JLPT readiness assessment.
+
+**世界地図** opens free exploration. Walk with WASD, tap to move or use **地図** for instant travel. Exploring a later region leaves the current chapter and vocabulary intact. Rest with a companion to select their support on a correct answer every third combat turn. Miara restores MP, Ren adds damage and Shion blocks incoming damage. First rest in each region grants 5 XP and a potion. The story handles travel automatically.
+
+Each volume requires both victory and three diamonds on every assigned word. Watch the enemy’s next attack. Attack to build MP, guard to block, spend two MP on a burst or drink a potion to heal. Miara rescues a fallen party without erasing study progress. Each arc closes with a boss and a story decision.
 
 - **▶ 聞く** plays the current sentence. The music note beside the story reads the narration. **ゆっくり** slows speech. N5 adds kana to the sentence and the choices in the first exercise. Those cues disappear for independent recall.
 - **ヒント** gives a Japanese example or clue. Choose the missing word, select its reading and recall it using the kana buttons, keyboard or **話す**. Confirm the transcript before submitting. Listening or taking a hint during reading or recall makes that answer practice. Try again unaided to earn the next diamond.
-- **旅の記録** shows progress, each word’s diamonds and past story scenes. A wrong answer drops one step. Every word, including assigned reviews, must reach three diamonds to unlock the next volume. A decision at the end of each arc unlocks the next chapter. There is no timer, daily limit or forced break.
+- **旅の記録** shows progress, each word’s diamonds and past story scenes. A wrong answer drops one step. Every word, including assigned reviews, must reach three diamonds to unlock the next volume. There is no session timer or daily limit.
 - Tap the companion for **会話する** to practice the current situation with the local tutor. **仲間 → Live2Dの仲間を変える** switches rigs or imports a trusted runtime ZIP with a single model3 manifest, moc3 and textures. Imported models stay under Kaiwa/data. Fresh installs start with Mao.
 
-The shared SQLite row `tera_lesson` saves after each answer. Revision checks reject stale answers across devices. Earlier guided saves carry forward their counters and up to two steps per word. Reviews are scheduled by completed volumes, initially after three more volumes, then at increasing intervals capped at 64. A volume includes up to six due reviews. Audio and hint use for the current turn is remembered in that browser. Per-word mastery here means recall in these exercises, including transcript matching, without pronunciation grading.
+### Long-term recall
+
+The first unaided recall starts a real-time schedule. Recall the word again after 10 minutes, then a day after that success, then a week later. The third arc of each chapter waits for all its words to pass those checks. Early practice cannot advance the clock. A miss restarts the sequence. The journal distinguishes immediate completion from week-later recall. When waiting for reviews, you can practice, explore or return later.
+
+Words come back after another 30 days and then every 90 days. Overdue words from earlier levels can appear alongside current lessons. After the ending, **星の復習** opens when words are due. Time intervals are scheduling choices, not a guarantee of retention.
+
+The shared SQLite row `tera_lesson` saves after each answer. Revision checks reject stale answers across devices. Earlier guided saves carry forward their counters and up to two steps per word. Additional reviews are scheduled by completed volumes, initially after three more volumes, then at increasing intervals capped at 64. A volume includes up to six due reviews. Audio and hint use for the current turn is remembered in that browser. Per-word mastery here means recall in these exercises, including transcript matching, without pronunciation grading.
 
 **散歩 → 行き先** jumps to a shop, inn, courier, chest or gate. **レッスン** resumes the story. **冒険** opens a separate three-boss RPG-JS campaign. Two correct readings unlock a two-hit spell. **村** returns to town. This separate save (`tera_save`) keeps HP and battle XP independent. **冒険 → 練習場** opens the older bilingual trail.
 
@@ -84,6 +104,7 @@ Also run these checks from the project root with the app running. They exercise 
     .\env\Scripts\python -X utf8 quest_test.py
     .\env\Scripts\python -X utf8 syllabus_test.py
     .\env\Scripts\python -X utf8 guide_test.py
+    .\env\Scripts\python -X utf8 world_test.py
     .\env\Scripts\python -X utf8 campaign_test.py
     .\env\Scripts\python -X utf8 companion_test.py
     .\env\Scripts\python -X utf8 memory_test.py

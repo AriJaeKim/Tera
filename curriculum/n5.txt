@@ -1,0 +1,418 @@
+緑|緑のかばんです。|A green bag.
+北|北に山があります。|There is a mountain to the north.
+話|星の話を聞きます。|We listen to a story about stars.
+新しい|新しいくつです。|New shoes.
+百|百円です。|It's a hundred yen.
+警官|警官はどこですか。|Where is the police officer?
+来年|来年も来ます。|We'll come next year too.
+顔|顔を見せて。|Show me your face.
+使う|このペンを使う？|Will you use this pen?
+学生|あの人は学生です。|That person is a student.
+丈夫|このかばんは丈夫です。|This bag is sturdy.
+右|右に店があります。|There's a shop on the right.
+習う|歌を習う。|I learn a song.
+次|次はどこですか。|Where to next?
+背広|父の背広です。|It's my father's suit.
+母|母と来ました。|I came with my mother.
+帰る|家に帰る？|Are you going home?
+弾く|ピアノを弾く。|I play the piano.
+来週|来週、会いましょう。|Let's meet next week.
+晩|晩に雨がふりました。|It rained in the evening.
+好き|星が好きです。|I like stars.
+千|千円あります。|I have a thousand yen.
+大きな|大きな木があります。|There is a big tree.
+休み|今日は休みです。|It's a day off today.
+渡す|手紙を渡す。|I hand over the letter.
+遠い|町は遠いです。|Town is far away.
+飛ぶ|鳥が飛ぶ。|A bird flies.
+物|白い物が見えます。|I can see something white.
+白|白がいいです。|I prefer white.
+痛い|足が痛いです。|My foot hurts.
+死ぬ|水がないと魚は死ぬ。|Fish die without water.
+両親|両親は町にいます。|My parents are in town.
+浴びる|シャワーを浴びる。|I take a shower.
+家族|家族の写真です。|A family photo.
+脱ぐ|ここでくつを脱ぐ。|We take off our shoes here.
+地図|地図を見てください。|Please look at the map.
+朝|朝、歩きます。|I walk in the morning.
+飴|飴をどうぞ。|Have a candy.
+階段|階段は右です。|The stairs are on the right.
+一人|一人で来ました。|I came alone.
+厚い|厚い本ですね。|That's a thick book.
+眼鏡|眼鏡はどこですか。|Where are my glasses?
+楽しい|楽しい日です。|It's a fun day.
+塩|塩をください。|Some salt, please.
+お腹|お腹がすきました。|I'm hungry.
+疲れる|走ると疲れる。|Running makes me tired.
+電話|電話をかけます。|I'll make a call.
+鼻|犬の鼻は黒いです。|The dog's nose is black.
+茶色|茶色のねこです。|A brown cat.
+英語|英語が分かりますか。|Do you understand English?
+降る|雨が降る。|Rain falls.
+鳴く|鳥が鳴く。|A bird chirps.
+今日|今日はいい日です。|Today is a good day.
+短い|短い川です。|It's a short river.
+乗る|船に乗る。|We board a boat.
+飲み物|飲み物は何がいい？|What would you like to drink?
+着る|何を着る？|What will you wear?
+昨日|昨日、ここに来ました。|I came here yesterday.
+安い|安いですね。|It's inexpensive.
+声|声が聞こえます。|I can hear a voice.
+姉|姉の本です。|My older sister's book.
+置く|ここに置くね。|I'll put it here.
+夏休み|夏休みに行きます。|I'll go during summer break.
+出かける|今から出かける。|I'm heading out now.
+牛乳|牛乳を飲みます。|I drink milk.
+晴れ|明日は晴れです。|It'll be sunny tomorrow.
+作る|パンを作る。|I make bread.
+来る|だれが来る？|Who's coming?
+門|門の前です。|In front of the gate.
+欲しい|水が欲しいです。|I want water.
+始まる|店の仕事が始まる。|Work at the shop begins.
+元気|元気ですか。|Are you well?
+立つ|橋の上に立つ。|I stand on the bridge.
+庭|庭に花があります。|There are flowers in the garden.
+紙|紙に書きます。|I write on paper.
+嫌い|雨は嫌いです。|I dislike rain.
+涼しい|ここは涼しいです。|It's cool here.
+豚肉|豚肉を買います。|I'll buy pork.
+今月|今月は忙しいです。|I'm busy this month.
+上着|上着を着ます。|I put on my jacket.
+木|木の下にいます。|I'm under the tree.
+電車|電車で行きます。|We'll go by train.
+吸う|空気を吸う。|I breathe in air.
+危ない|ここは危ないです。|It's dangerous here.
+分かる|道が分かる？|Do you know the way?
+重い|この箱は重いです。|This box is heavy.
+封筒|封筒に入れます。|I put it in an envelope.
+野菜|野菜を食べます。|I eat vegetables.
+消える|星が消える。|A star disappears.
+多い|人が多いですね。|There are lots of people.
+今週|今週は寒いです。|It's cold this week.
+出る|家を出る。|I leave home.
+会社|会社は駅の前です。|The company is opposite the station.
+男の子|男の子がいます。|There's a boy.
+店|店は左です。|The shop is on the left.
+綺麗|綺麗な川です。|It's a beautiful river.
+花|花をどうぞ。|Have a flower.
+春|春が来ました。|Spring has come.
+返す|本を返す。|I return a book.
+片仮名|片仮名で書きます。|I write in katakana.
+兄|兄と行きます。|I'll go with my older brother.
+西|西の空が赤いです。|The western sky is red.
+傘|傘をどうぞ。|Take an umbrella.
+洗う|手を洗う。|I wash my hands.
+角|角を右にまがって。|Turn right at the corner.
+着く|いつ着く？|When do we arrive?
+締める|ネクタイを締める。|I tighten my tie.
+漢字|漢字を読みます。|I read kanji.
+五|五時です。|It's five o'clock.
+父|父は家にいます。|My father is home.
+先生|先生に聞きます。|I'll ask the teacher.
+国|どこの国ですか。|Which country?
+黄色|黄色が好きです。|I like yellow.
+出す|手紙を出す。|I mail a letter.
+曇る|空が曇る。|The sky clouds over.
+料理|料理をします。|I'll cook.
+卵|卵を二つください。|Two eggs, please.
+紅茶|紅茶を飲みます。|I drink black tea.
+歯|歯をみがきます。|I brush my teeth.
+寒い|夜は寒いです。|It's cold at night.
+教室|教室に入ります。|I enter the classroom.
+泳ぐ|川で泳ぐ。|I swim in the river.
+咲く|花が咲く。|Flowers bloom.
+今朝|今朝、雨がふりました。|It rained this morning.
+有る|お金は有る？|Do you have money?
+旅行|旅行に行きます。|I'm going on a trip.
+後|ごはんの後で行きます。|I'll go after the meal.
+後ろ|後ろを見て。|Look behind you.
+持つ|かばんを持つ。|I carry the bag.
+甘い|甘いパンです。|It's sweet bread.
+会う|橋で会う。|We'll meet at the bridge.
+話す|何を話す？|What shall we talk about?
+帽子|帽子をかぶります。|I put on a hat.
+多分|多分、明日です。|Probably tomorrow.
+毎朝|毎朝、歩きます。|I walk every morning.
+横|店の横です。|Beside the shop.
+砂糖|砂糖を入れます。|I'll add sugar.
+万|一万円です。|It's ten thousand yen.
+町|町が見えます。|I can see the town.
+黄色い|黄色い花です。|A yellow flower.
+下手|歌は下手です。|I'm bad at singing.
+昼|昼に行きます。|I'll go at noon.
+余り|余りありません。|There isn't much.
+二|二時に会おう。|Let's meet at two.
+軽い|軽い箱です。|It's a light box.
+海|海が見えます。|I can see the sea.
+有名|有名な人です。|A famous person.
+大好き|花が大好きです。|I love flowers.
+雨|雨ですね。|It's raining.
+起きる|六時に起きる。|I get up at six.
+机|机の上です。|On the desk.
+音楽|音楽を聞きます。|I listen to music.
+強い|風が強いです。|The wind is strong.
+食堂|食堂で食べます。|We'll eat in the dining hall.
+汚い|くつが汚いです。|My shoes are dirty.
+入口|入口はどこ？|Where is the entrance?
+台所|台所にいます。|I'm in the kitchen.
+居る|だれか居る？|Is anybody here?
+切る|パンを切る。|I cut the bread.
+妹|妹の手紙です。|My little sister's letter.
+毎週|毎週ここに来ます。|I come here every week.
+初めて|ここは初めてです。|It's my first time here.
+先|先に行ってね。|Go ahead.
+入る|森に入る。|We enter the forest.
+色|何色ですか。|What color is it?
+八|八時です。|It's eight.
+肉|肉を買います。|I'll buy meat.
+村|村の人です。|Someone from the village.
+作文|作文を書きます。|I'll write an essay.
+青い|青いびんです。|It's a blue bottle.
+取る|手を取る。|I take a hand.
+冷たい|水が冷たいです。|The water is cold.
+今年|今年も来ました。|I came again this year.
+晴れる|明日は晴れるよ。|It'll be sunny tomorrow.
+止まる|ここで止まる。|We stop here.
+靴|靴をぬぎます。|I'll take my shoes off.
+本当|本当ですか。|Really?
+電気|電気をつけて。|Switch on the light.
+大学|大学に行きます。|I go to university.
+東|東の山です。|The mountain to the east.
+誰|誰ですか。|Who is it?
+手|手を見せて。|Show me your hand.
+方|あの方は先生です。|That person is a teacher.
+石鹸|石鹸で洗います。|I wash with soap.
+男|男の人がいます。|There's a man.
+古い|古い家です。|An old house.
+一|一から十まで。|From one to ten.
+明るい|明るい部屋です。|A bright room.
+大丈夫|もう大丈夫です。|I'm fine now.
+住む|村に住む。|I live in the village.
+面白い|面白い話です。|An interesting story.
+引く|このひもを引く。|Pull this string.
+晩御飯|晩御飯は魚です。|Dinner is fish.
+歌|歌が聞こえます。|I can hear a song.
+病院|病院に行きます。|I'll go to the hospital.
+暑い|今日は暑いです。|It's hot today.
+耳|耳が長いです。|The ears are long.
+目|目を閉じて。|Close your eyes.
+宿題|宿題が多いです。|There's lots of homework.
+呼ぶ|友だちを呼ぶ。|I call a friend.
+小さい|小さいびんです。|A small bottle.
+答える|質問に答える。|I answer a question.
+子供|子供が遊んでいます。|Children are playing.
+牛肉|牛肉を食べます。|I eat beef.
+質問|質問があります。|I have a question.
+要る|お金が要る？|Do you need money?
+早い|まだ早いよ。|It's still early.
+授業|授業は九時からです。|Class starts at nine.
+少し|少し休もう。|Let's rest a little.
+文章|短い文章です。|It's a short passage.
+辞書|辞書で見ます。|I'll look in the dictionary.
+貸す|本を貸すよ。|I'll lend you the book.
+押す|ドアを押す。|Push the door.
+本|本を開けて。|Open the book.
+夏|夏が来ました。|Summer has come.
+二人|二人で行こう。|Let's go together.
+可愛い|可愛いねこです。|A cute cat.
+弱い|風が弱いです。|The wind is light.
+入れる|箱に入れる。|I put it in a box.
+頭|頭が痛いです。|My head hurts.
+先週|先週、会いました。|We met last week.
+友達|友達の家です。|My friend's house.
+零|答えは零です。|The answer is zero.
+違う|道が違うよ。|It's the wrong way.
+新聞|新聞を読みます。|I read the newspaper.
+財布|財布はどこ？|Where is my wallet?
+書く|名前を書く。|I write my name.
+小さな|小さな町です。|A little town.
+茶碗|茶碗を洗います。|I wash the rice bowl.
+夜|夜になりました。|Night has fallen.
+病気|病気の人がいます。|Someone is sick.
+猫|猫がいます。|There's a cat.
+嫌|雨は嫌です。|I don't like rain.
+医者|医者を呼んで。|Call a doctor.
+一番|これが一番いい。|This is the best.
+時々|時々来ます。|I come sometimes.
+銀行|銀行は右です。|The bank is on the right.
+広い|広い庭ですね。|What a big garden.
+魚|魚がいます。|There are fish.
+登る|山に登る。|I climb the mountain.
+掛ける|壁に絵を掛ける。|I hang a picture on the wall.
+荷物|荷物を持ちます。|I'll carry the bags.
+座る|ここに座る。|I sit here.
+所|いい所ですね。|What a nice place.
+時間|時間がありますか。|Do you have time?
+高い|高い山です。|It's a tall mountain.
+困る|水がないと困る。|No water means trouble.
+消す|火を消す。|I put out the fire.
+閉まる|店が閉まる。|The shop closes.
+撮る|写真を撮る。|I'll take a photo.
+覚える|名前を覚える。|I learn a name.
+大勢|人が大勢います。|There are lots of people.
+公園|公園で会おう。|Let's meet in the park.
+映画|映画を見ます。|I watch a movie.
+黒い|黒い鳥です。|A black bird.
+聞く|音を聞く。|Listen to the sound.
+歌う|何を歌う？|What will you sing?
+私|私はユイです。|I'm Yui.
+学校|学校へ行きます。|I go to school.
+本棚|本棚にあります。|It's on the bookshelf.
+九|九と十です。|Nine and ten.
+上手|歌が上手ですね。|You sing well.
+上げる|手を上げる。|I raise my hand.
+椅子|椅子が二つあります。|There are two chairs.
+売る|何を売るの？|What do you sell?
+曇り|今日は曇りです。|It's cloudy today.
+女の子|女の子が来ました。|A girl arrived.
+遅い|もう遅いです。|It's late now.
+毎晩|毎晩、星を見ます。|I look at stars every night.
+狭い|狭い道です。|It's a narrow path.
+難しい|難しいですね。|It's difficult.
+静か|静かな森です。|A quiet forest.
+弟|弟は元気です。|My little brother is well.
+結構|もう結構です。|I've had enough, thanks.
+兄弟|兄弟はいますか。|Do you have siblings?
+隣|隣の家です。|The house next door.
+近く|橋の近くです。|Near the bridge.
+十|十まで数えて。|Count to ten.
+生まれる|赤ちゃんが生まれる。|A baby is born.
+風邪|風邪をひきました。|I caught a cold.
+口|口を開けて。|Open your mouth.
+交番|交番に行こう。|Let's go to the police box.
+冬|冬は寒いです。|Winter is cold.
+女|女の人です。|A woman.
+沢山|花が沢山あります。|There are many flowers.
+外|外に出よう。|Let's go outside.
+吹く|風が吹く。|The wind blows.
+悪い|天気が悪いです。|The weather is bad.
+下|木の下です。|Under the tree.
+色々|色々な本です。|Various books.
+頼む|友だちに頼む。|I ask a friend for help.
+買い物|買い物に行きます。|I'm going shopping.
+番号|番号は何ですか。|What's the number?
+貼る|紙を貼る。|I stick up a sheet of paper.
+七|七時に来て。|Come at seven.
+午前|午前十時です。|It's ten in the morning.
+犬|犬がいます。|There's a dog.
+忙しい|今日は忙しいです。|I'm busy today.
+箸|箸をください。|Chopsticks, please.
+食べ物|食べ物があります。|There's food.
+一日|五月一日です。|It's May first.
+段々|段々暗くなります。|It's getting darker.
+忘れる|名前を忘れる。|I forget a name.
+食べる|何を食べる？|What will you eat?
+便利|便利ですね。|That's handy.
+空|空を見て。|Look at the sky.
+池|池に魚がいます。|There are fish in the pond.
+来月|来月、行きます。|I'll go next month.
+低い|低い山です。|A low mountain.
+薄い|薄い本です。|A thin book.
+差す|傘を差す。|I put up an umbrella.
+雑誌|雑誌を読みます。|I read a magazine.
+洗濯|洗濯をします。|I do the laundry.
+働く|店で働く。|I work at the shop.
+寝る|もう寝る？|Going to bed already?
+午後|午後に会おう。|Let's meet in the afternoon.
+大人|大人が二人います。|There are two adults.
+玄関|玄関で待って。|Wait at the entrance.
+毎日|毎日来ます。|I come every day.
+山|山の上です。|On the mountain.
+問題|次の問題です。|Here's the next question.
+切符|切符を買います。|I'll buy a ticket.
+服|白い服です。|White clothes.
+鉛筆|鉛筆を貸して。|Lend me a pencil.
+人|あの人はだれ？|Who is that person?
+雪|雪がふります。|It snows.
+駅|駅で待ちます。|I'll wait at the station.
+飲む|お茶を飲む。|I'll drink tea.
+歩く|川まで歩く。|We walk to the river.
+秋|秋になりました。|Autumn has come.
+全部|全部ください。|All of them, please.
+近い|もう近いよ。|It's close now.
+前|家の前です。|In front of the house.
+先月|先月、来ました。|I came last month.
+年|次の年です。|The following year.
+今晩|今晩は何をする？|What will you do tonight?
+黒|黒が好きです。|I like black.
+果物|果物を買います。|I buy fruit.
+暇|今、暇ですか。|Are you free now?
+遊ぶ|外で遊ぶ。|I play outside.
+易しい|易しい本です。|An easy book.
+時計|時計を見て。|Look at the clock.
+出口|出口は左です。|The exit is on the left.
+四|三、四、五。|Three, four, five.
+動物|何の動物ですか。|What animal is it?
+白い|白い箱です。|A white box.
+若い|若い人です。|A young person.
+今|今、何時ですか。|What time is it now?
+灰皿|灰皿はありません。|There's no ashtray.
+名前|名前を教えて。|Tell me your name.
+意味|意味が分かる？|Do you understand the meaning?
+読む|紙を読む。|I read the paper.
+休む|ここで休む。|I'll rest here.
+鳥|鳥が歌います。|A bird sings.
+暗い|外は暗いです。|It's dark outside.
+渡る|橋を渡る。|We cross the bridge.
+赤い|赤い花です。|A red flower.
+靴下|靴下をはきます。|I put on socks.
+丁度|丁度いいです。|It's just right.
+一緒|一緒に行こう。|Let's go together.
+細い|細い道です。|A narrow road.
+言う|何て言うの？|What do you call it?
+絵|絵をかきます。|I draw a picture.
+写真|写真を見せて。|Show me the photo.
+夕方|夕方に帰ります。|I'll return in the evening.
+少ない|星が少ないです。|There are few stars.
+熱い|熱いお茶です。|Hot tea.
+三|三時です。|It's three o'clock.
+中|箱の中です。|Inside the box.
+家庭|家庭の話です。|A story about home life.
+自分|自分でします。|I'll do it myself.
+洋服|洋服を買います。|I'll buy clothes.
+夕飯|夕飯はまだです。|It's not dinner time yet.
+向こう|川の向こうです。|Across the river.
+並ぶ|ここに並ぶ。|We line up here.
+南|南に行きます。|We're going south.
+風|風が強いです。|The wind is strong.
+磨く|歯を磨く。|I brush my teeth.
+教える|道を教える。|I give directions.
+下さい|水を下さい。|Water, please.
+戸|戸を開けて。|Open the door.
+建物|古い建物です。|An old building.
+大切|大切な地図です。|An important map.
+廊下|廊下を歩きます。|I walk down the hall.
+見る|星を見る。|I look at the stars.
+去年|去年、会いました。|We met last year.
+家|家に帰ろう。|Let's go home.
+平仮名|平仮名で書いて。|Write in hiragana.
+暖かい|今日は暖かいです。|It's warm today.
+体|体が重いです。|My body feels heavy.
+走る|山まで走る。|I run to the mountain.
+大変|大変ですね。|That's tough.
+赤|赤がいいです。|I prefer red.
+速い|速い船です。|A fast boat.
+閉める|窓を閉める。|I close the window.
+上|箱の上です。|On the box.
+青|青が好きです。|I like blue.
+六|六時です。|It's six o'clock.
+生徒|学校の生徒です。|A pupil at the school.
+長い|長い橋です。|A long bridge.
+左|左を見て。|Look to the left.
+切手|切手をください。|A stamp, please.
+車|車で行きます。|We're going by car.
+同じ|同じ色です。|It's the same color.
+言葉|どんな言葉ですか。|What kind of word is it?
+花瓶|花瓶に花があります。|There are flowers in the vase.
+美味しい|美味しいですね。|It's delicious.
+半分|半分どうぞ。|Have half.
+辺|この辺です。|Around here.
+外国|外国に行きたい。|I want to go abroad.
+窓|窓の外です。|Outside the window.
+半|五時半です。|It's half past five.
+大きい|大きい箱です。|A big box.
+降りる|船を降りる。|I get off the boat.
+醤油|醤油をください。|Soy sauce, please.
+仕事|仕事が終わりました。|Work is over.
+葉書|葉書を書きます。|I'll write a postcard.
+知る|本当のことを知る。|I learn the truth.
