@@ -1,4 +1,5 @@
 import * as T from "./three.module.min.js";
+import {worldClock,commute} from "./worldclock.js";
 import {buildLand} from "./lands.js";
 
 // The town lives in the XZ plane. Its pixel-art residents face a tilted camera.
@@ -6,6 +7,14 @@ export async function buildTown(container, visit) {
   const atlas=new Image();
   atlas.src="/studio/town.png";
   await atlas.decode();
+  const paint={},loader=new T.TextureLoader();
+  await Promise.all(["leaves","stone","roof","timber","water","meadow","plaster"].map(async key=>{
+    const map=await loader.loadAsync("/studio/"+key+".png");
+    if(key!=="water")map.colorSpace=T.SRGBColorSpace;
+    if(key!=="leaves")map.wrapS=map.wrapT=T.RepeatWrapping;
+    map.anisotropy=4;
+    paint[key]=map;
+  }));
   const renderer=new T.WebGLRenderer({antialias:false,alpha:false,powerPreference:"low-power"});
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(32,1,.3,80);
   scene.background=new T.Color(0xf4c095);
@@ -22,7 +31,8 @@ export async function buildTown(container, visit) {
   sun.shadow.mapSize.set(1024,1024);
   sun.shadow.bias=-.0006;
   sun.shadow.normalBias=.018;
-  scene.add(sun,new T.HemisphereLight(0xfff0fc,0x9e779f,1.28));
+  const sky=new T.HemisphereLight(0xfff0fc,0x9e779f,1.28);
+  scene.add(sun,sky);
   const cube=new T.BoxGeometry(),plane=new T.PlaneGeometry(),groups=new Map();
   const temp=new T.Object3D(), textures=new Map(),materials=new Map();
   let seed=862;
@@ -71,18 +81,33 @@ export async function buildTown(container, visit) {
     }
   });
   panel(terrain,0,-.02,0,32,32,-Math.PI/2);
-  const waterUniform={t:{value:0}};
+  const waterUniform={t:{value:0},ripples:{value:paint.water},daylight:{value:1},wind:{value:0}};
   const river=new T.Mesh(new T.PlaneGeometry(32,2.4),new T.ShaderMaterial({
     uniforms:waterUniform,
-    vertexShader:'varying vec2 st;void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`varying vec2 st;uniform float t;
+    vertexShader:`varying vec3 surface;
+      void main(){
+        vec4 p=modelMatrix*vec4(position,1.);
+        surface=p.xyz;
+        gl_Position=projectionMatrix*viewMatrix*p;
+      }`,
+    fragmentShader:`varying vec3 surface;
+    uniform float t,daylight,wind;
+    uniform sampler2D ripples;
     void main(){
-      vec2 p=floor(st*vec2(550.,46.));
-      float rip=sin(p.x*.16+p.y*2.1+t*1.5)+cos(p.y*.7+p.x*.04-t);
-      vec3 color=mix(vec3(.028,.115,.19),vec3(.12,.36,.38),st.y);
-      color+=vec3(.39,.36,.26)*step(1.58,rip);
-      color+=vec3(.42,.18,.05)*exp(-abs(st.x-.43)*35.)*(rip+2.)*.45;
-      gl_FragColor=vec4(color,1.);
+      vec2 p=surface.xz;
+      vec3 a=texture2D(ripples,p*.11+vec2(.016,.012)*t).rgb;
+      vec3 b=texture2D(ripples,p.yx*.17-vec2(.009,.014)*t).rgb;
+      vec2 n=(a.rg+b.gr-1.)*(.7+wind*.22);
+      vec3 normal=normalize(vec3(n.x,1.,n.y));
+      vec3 eye=normalize(cameraPosition-surface);
+      vec3 ray=reflect(-eye,normal);
+      float rim=pow(1.-max(dot(eye,normal),0.),3.);
+      float sun=pow(max(dot(ray,normalize(vec3(-.28,.56,-.83))),0.),42.);
+      vec3 deep=mix(vec3(.012,.028,.095),vec3(.016,.16,.21),daylight);
+      vec3 c=mix(deep,vec3(.24,.63,.71),clamp(rim+ray.y*.21,0.,1.));
+      c+=mix(vec3(.46,.67,1.),vec3(1.,.74,.36),daylight)*sun;
+      c+=vec3(.22,.43,.45)*smoothstep(.89,1.32,a.b+b.b*.4);
+      gl_FragColor=vec4(c,1.);
     }`
   }));
   river.rotation.x=-Math.PI/2;river.position.set(0,.013,3.45);scene.add(river);
@@ -235,11 +260,12 @@ export async function buildTown(container, visit) {
     if(!obj.isLight&&obj!==motes&&(i<firstParty||i>=firstParty+8))village.add(obj);
   });
   scene.add(village);
+  const commuters=[actor("#942f5c","#403453",0,0),actor("#387469","#deb881",0,0),actor("#ad6942","#524765",0,0)];
   let land=null,area=-1,roaming=false,onEnter=null;
   const chunks=new Map();
   const worldX=id=>id%3*32,worldZ=id=>Math.floor(id/3)*32;
   const worldId=(x,z)=>Math.floor((x+16)/32)+3*Math.floor((z+16)/32);
-  const makeLand=(id,open)=>buildLand(id,{trees,glow,water:river,houseWall:textures.get("wall1"),seed:852+id*97,open});
+  const makeLand=(id,open)=>buildLand(id,{paint,glow,water:river,climate:waterUniform,seed:852+id*97,open});
   function roster(crew){
     for(const [key,actor] of [["scout",scout],["guard",guard]]){
       actor.sprite.visible=actor.shadow.visible=crew.includes(key);
@@ -288,11 +314,7 @@ export async function buildTown(container, visit) {
       land=makeLand(id,false);
       scene.add(land.root);
     }
-    const night=[2,7,8,10,12,13].includes(id);
-    sun.color.set(night?0x9bbdff:id===4?0xaacdda:id===14?0xffbc77:0xffd08e);
-    sun.intensity=night?1.45:2.5;
-    scene.fog.color.set(night?0x292451:0xffc6b0);
-    scene.fog.density=night?.031:id===6?.038:.011;
+    lastArea=null;
     renderer.shadowMap.needsUpdate=true;
     pins.forEach(b=>b.hidden=true);
     if(!matchMedia("(prefers-reduced-motion: reduce)").matches)
@@ -302,9 +324,19 @@ export async function buildTown(container, visit) {
   const target=new T.WebGLRenderTarget(1,1);
   const post=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,2);
   const shader=new T.ShaderMaterial({
-    uniforms:{world:{value:target.texture},px:{value:new T.Vector2(1,1)}},
+    uniforms:{time:waterUniform.t,rain:{value:0},exposure:waterUniform.daylight,world:{value:target.texture},px:{value:new T.Vector2(1,1)}},
     vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}",
     fragmentShader:`uniform sampler2D world;uniform vec2 px;varying vec2 v;
+      uniform float time,rain,exposure;
+      float drops(vec2 p,float speed){
+        p.x+=p.y*.22;
+        p*=vec2(95.,6.);
+        p.y+=time*speed;
+        vec2 cell=floor(p);
+        float chance=fract(sin(dot(cell,vec2(17.23,67.91)))*4178.3);
+        vec2 d=fract(p)-.5;
+        return step(.87,chance)*(1.-smoothstep(.015,.17,length(d*vec2(2.5,1.))));
+      }
       void main(){
         float blur=smoothstep(.17,.53,abs(v.y-.48));
         vec3 c=texture2D(world,v).rgb;
@@ -315,7 +347,8 @@ export async function buildTown(container, visit) {
         }
         c=mix(c,sum/9.,min(1.,blur*1.8));
         c*=1.05-0.95*dot(v-.5,v-.5);
-        c+=vec3(.18,.09,.035)*pow(max(0.,1.-distance(v,vec2(.11,1.))),3.);
+        if(rain>.01)c+=vec3(.42,.54,.7)*rain*(drops(v,5.)+drops(v*1.47,6.7));
+        c+=mix(vec3(.018,.035,.09),vec3(.18,.09,.035),exposure)*pow(max(0.,1.-distance(v,vec2(.11,1.))),3.);
         c=pow(c/(c+vec3(.86)) * 1.54,vec3(1.14));
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
@@ -380,6 +413,52 @@ export async function buildTown(container, visit) {
   };
   const projected=new T.Vector3();
   const follow=new T.Vector3(0,0,3.5);
+  let lastSecond=-1,lastArea=null,clock;
+  const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+  const cold=new T.Color(0x819be8),warm=new T.Color(0xffca82);
+  function atmosphere(now,dt){
+    // Shared epoch keeps desktop and phone in sync across fast travel and reloads.
+    const seconds=Date.now()/1000;
+    const indoor=[7,10,11].includes(area);
+    if(Math.floor(seconds)!==lastSecond||area!==lastArea){
+      lastSecond=Math.floor(seconds);lastArea=area;
+      clock=worldClock(lastSecond);
+      container.dataset.weather=clock.weather;
+      container.dataset.period=clock.phase;
+      container.dataset.forecast=clock.label;
+      if(roaming){
+        const caption=container.closest("#town").querySelector("#town-title small");
+        if(caption)caption.textContent=clock.label;
+      }
+      const twilight=[2,7,8,10,12,13].includes(area);
+      const light=.5-.5*Math.cos(clock.time*Math.PI/120);
+      const day=twilight?.1+light*.24:.12+light*.88;
+      const wet=indoor?0:clock.weather;
+      waterUniform.daylight.value=day;
+      waterUniform.wind.value=reduced.matches?0:wet;
+      sun.color.copy(cold).lerp(warm,day);
+      sun.intensity=(1.28+day*1.52)*(1-wet*.115);
+      sky.color.set(0xa4beff).lerp(new T.Color(0xfff3e9),day);
+      sky.intensity=1.05+day*.52;
+      scene.fog.color.set(0x292451).lerp(new T.Color(0xffc6b0),day);
+      scene.fog.density=(area===6?.03:.009)+.012*(1-day)+wet*.003;
+    }
+    const rain=indoor||reduced.matches?0:Math.max(0,clock.weather-1)*.5;
+    shader.uniforms.rain.value+=(rain-shader.uniforms.rain.value)*dt*2;
+    for(const [i,npc] of commuters.entries()){
+      npc.sprite.visible=npc.shadow.visible=roaming;
+      if(!roaming)continue;
+      const route=commute({...clock,time:seconds%240},i);
+      const x=worldX(area)+route.x,z=worldZ(area)+route.z;
+      const p=npc.sprite.position;
+      if(Math.abs(x-p.x)>15||Math.abs(z-p.z)>6)p.set(x,.83,z);
+      const velocity=T.MathUtils.clamp(x-p.x,-dt*1.25,dt*1.25);
+      p.x+=velocity;p.z=z;
+      npc.shadow.position.set(p.x,.075,p.z);
+      if(velocity)npc.sprite.scale.x=Math.sign(velocity)*1.14;
+      npc.sprite.material.map=npc.frames[velocity?1+Math.floor(now/155)%2:0];
+    }
+  }
   function tick(now){
     if(!visible)return;
     requestAnimationFrame(tick);
@@ -446,7 +525,8 @@ export async function buildTown(container, visit) {
     follow.lerp(roaming?new T.Vector3(pos.x,0,pos.z-.5):area===-1?new T.Vector3(pos.x*.48,0,pos.z-1.1):new T.Vector3(pos.x*.19,0,-.64+pos.z*.21),Math.min(1,dt*4));
     camera.position.set(follow.x+1.2,11.2,follow.z+14.2);
     camera.lookAt(follow);camera.updateMatrixWorld();
-    waterUniform.t.value=now*.001;motes.position.y=.14*Math.sin(now*.0015);
+    atmosphere(now,dt);
+    waterUniform.t.value=reduced.matches?0:now*.001;motes.position.y=.14*Math.sin(now*.0015);
     const width=container.clientWidth,height=container.clientHeight;
     stops.forEach(([,x,z],i)=>{
       projected.set(x,i===3?1.2:1.85,z).project(camera);

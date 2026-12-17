@@ -33,6 +33,8 @@ The [JLPT test sections](https://www.jlpt.jp/e/guideline/testsections.html) info
 
 **世界地図** opens free exploration. Walk with WASD, tap to move or use **地図** for instant travel. Exploring a later region leaves the current chapter and vocabulary intact. Rest with a companion to select their support on a correct answer every third combat turn. Miara restores MP, Ren adds damage and Shion blocks incoming damage. First rest in each region grants 5 XP and a potion. The story handles travel automatically.
 
+The free world uses a shared four-minute day and eight weather periods per day. Open **地図** for the forecast or **空を見る** for a spoken observation. Three local travelers follow the causeway, shortening their trips in rain and seeking shelter during storms. Their routes are visual simulations based on the device clock. There is no background game server, and simulated time never advances the study schedule.
+
 Each volume requires both victory and three diamonds on every assigned word. Watch the enemy’s next attack. Attack to build MP, guard to block, spend two MP on a burst or drink a potion to heal. Miara rescues a fallen party without erasing study progress. Each arc closes with a boss and a story decision.
 
 - **▶ 聞く** plays the current sentence. The music note beside the story reads the narration. **ゆっくり** slows speech. N5 adds kana to the sentence and the choices in the first exercise. Those cues disappear for independent recall.
@@ -111,6 +113,7 @@ Also run these checks from the project root with the app running. They exercise 
     .\env\Scripts\python -X utf8 syllabus_test.py
     .\env\Scripts\python -X utf8 guide_test.py
     .\env\Scripts\python -X utf8 world_test.py
+    node worldclock_test.mjs
     .\env\Scripts\python -X utf8 campaign_test.py
     .\env\Scripts\python -X utf8 companion_test.py
     .\env\Scripts\python -X utf8 memory_test.py

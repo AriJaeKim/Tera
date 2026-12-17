@@ -5,6 +5,7 @@ with sync_playwright() as pw:
     browser=pw.chromium.launch(channel="chrome",args=["--enable-unsafe-swiftshader"])
     page=browser.new_page(viewport={"width":390,"height":844})
     errors=[]
+    page.on("console",lambda msg:errors.append(msg.text) if msg.type=="error" and "Shader Error" in msg.text else None)
     page.on("pageerror",lambda e:errors.append(str(e)))
     page.on("request",lambda req:errors.append(req.url) if req.method=="POST" and "/lesson" in req.url else None)
     page.goto("http://127.0.0.1:8765/?preview=1")
@@ -24,6 +25,9 @@ with sync_playwright() as pw:
         page.locator(".landmark").first.click()
         page.get_by_text("Correct!",exact=False).wait_for()
     page.get_by_text("世界地図",exact=True).click()
+    page.wait_for_selector("#town-scene[data-forecast]")
+    page.get_by_text("空を見る",exact=True).click()
+    assert page.locator("#villager p").inner_text()
     page.locator("#wayfinder [data-walk='13']").click()
     page.wait_for_selector('#town-scene[data-area="13"]',timeout=16000)
     page.locator("#wayfinder").get_by_text("地図",exact=True).click()

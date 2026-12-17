@@ -85,10 +85,24 @@ function expedition(town,line,world,name,study,home){
       if(roaming)line.querySelector("small").textContent="保存できません。旅にもどってください。";
     }finally{saving=false;}
   }
+  function observe(){
+    const period=Number(scene.dataset.period||0),weather=Number(scene.dataset.weather||0);
+    const lines=["朝ごはんを作るよ。","店に行こう。","お昼だよ。パンを食べよう。","そろそろ家に帰ろう。","もう夜だね。おやすみ。"];
+    const rain=["空が青いね。","風が気持ちいいね。","雨だ。かさを持って行こう。","風が強いよ。家にいよう。"];
+    const night=period===0||period===4;
+    const text=weather>1?rain[weather]:night?lines[period]:weather===1?rain[1]:lines[period];
+    line.replaceChildren();
+    el(line,"strong",name+" ・ "+scene.dataset.forecast);
+    el(line,"p",text);
+    button(line,"▶ 聞く",()=>say("mage",text));
+    button(line,"仲間",()=>talk(data.support,false));
+    say("mage",text);
+  }
   function openMap(){
     map.replaceChildren();
     button(map,"閉じる",()=>map.close());
     el(map,"h2","星川の世界");
+    el(map,"p",scene.dataset.forecast||"");
     el(map,"p","✦ 物語　◆ 今ここ　✓ 休んだ場所");
     const grid=el(map,"section","");
     data.atlas.forEach((label,id)=>{
@@ -106,6 +120,7 @@ function expedition(town,line,world,name,study,home){
     town.querySelector("#town-title h2").textContent=data.atlas[id];
     dock.replaceChildren();
     button(dock,"地図",openMap);
+    button(dock,"空を見る",observe);
     for(const [label,delta,ok] of [["←",-1,id%3>0],["↑",-3,id>=3],["↓",3,id<12],["→",1,id%3<2]]){
       if(ok)button(dock,label+" "+data.atlas[id+delta],()=>world.walkTo(id+delta)).dataset.walk=id+delta;
     }

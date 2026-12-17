@@ -2,9 +2,17 @@ import * as T from "./three.module.min.js";
 
 // Expedition sets share the village renderer, party, light sprites and atlases.
 // Instance repeated masonry, planks and foliage; only one set is resident.
-export function buildLand(id,{trees,glow,water,houseWall,seed,open=false}){
+export function buildLand(id,{paint,glow,water,climate,seed,open=false}){
   const root=new T.Group(), batches=new Map(), temp=new T.Object3D();
-  const cube=new T.BoxGeometry(), gem=new T.OctahedronGeometry(), quad=new T.PlaneGeometry();
+  const cube=new T.BoxGeometry(), gem=new T.OctahedronGeometry();
+  // Keep shared paint maps alive while disposing each streamed geometry batch.
+  const surfaces=new Map();
+  for(const name of ["stone","meadow","timber","roof","plaster","leaves"]){
+    const geometry=name==="leaves"?new T.PlaneGeometry():new T.BoxGeometry();
+    geometry.userData.surface=name;
+    surfaces.set(name,geometry);
+  }
+  const painted=(name,...v)=>put(surfaces.get(name),...v);
   const rand=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
   function put(shape,color,x,y,z,w,h,d,rz=0,ry=0){
     if(!batches.has(shape))batches.set(shape,[]);
@@ -28,7 +36,7 @@ export function buildLand(id,{trees,glow,water,houseWall,seed,open=false}){
     root.add(fluid);
   }else box(floor,0,-.22,0,32,.4,32);
   function plank(x,z,w,d){
-    box(rand()>.5?0xb2744e:0x965741,x,-.09,z,w,.16,d);
+    painted("timber",rand()>.5?0xdf9c6e:0xbf865f,x,-.09,z,w,.16,d);
     for(const sign of [-1,1])box(ink,x+sign*(w/2-.13),0,z,.05,.02,.05);
   }
   if(sea){
@@ -49,17 +57,36 @@ export function buildLand(id,{trees,glow,water,houseWall,seed,open=false}){
     for(let i=-15;i<=15;i++)for(let j=-15;j<=15;j++){
       const path=Math.abs(j)<2||Math.abs(i)<2||inside;
       const c=path?(woods?0x98674a:inside?wood:id===9?0xe8b763:stone):floor;
-      box(new T.Color(c).multiplyScalar(.75+rand()*.36),j,-.091,i,.99,.17,.985);
+      const surface=inside?"timber":woods&&!path?"meadow":id===9?null:"stone";
+      put(surface?surfaces.get(surface):cube,new T.Color(c).multiplyScalar(1.22+rand()*.35),j,-.091,i,1,.17,1);
       if(!inside&&rand()<.42)box(path?0xb09a77:0x66856b,j+rand()*.4,.01,i,.18,.03,.07);
     }
   }
-  const plantMats=trees.map(map=>new T.MeshLambertMaterial({map,side:T.DoubleSide,alphaTest:.45}));
   function tree(x,z,h,n){
-    const t=new T.Mesh(quad,plantMats[n%3]);t.position.set(x,h*.49,z);t.scale.set(h*.75,h,1);root.add(t);
+    painted("timber",0x7c5449,x,h*.31,z,.34,h*.62,.35);
+    const tint=id===2?0xc590ca:id===13?0xd47346:[0x8cb95b,0x419372,0xa7cb71][n%3];
+    for(let k=0;k<3;k++){
+      const cx=x+Math.sin(k*2.1)*h*.2,cy=h*(k?.59:.81);
+      for(const angle of [0,1.57])
+        painted("leaves",tint,cx,cy,z+.36*k,h*.57,h*.61,1,k*.24,angle);
+    }
   }
   for(let i=0;i<110;i++){
     const x=rand()*35-17.5,z=rand()*27-17;
     if(Math.abs(x)<5.6&&z>-7 || inside || Math.abs(z-3)<2.1 || Math.abs(x+4)<1.95 || Math.abs(x)>15 || Math.abs(z)>15)continue;
+    if(sea&&z>-3){
+      if(id===0||id===14){
+        // Floating lily pads and flowers, away from the walking surface.
+        if(Math.abs(x)<8&&z<8){
+          for(let n=0;n<4;n++){
+            const dx=x+.36*Math.sin(n*2.4),dz=z+.42*Math.cos(n*2.4);
+            put(gem,n%2?0x51a67b:0x308a71,dx,-.248,dz,.29,.04,.24,.01,n);
+            if(!n)for(let k=0;k<5;k++)put(gem,0xffbcd5,dx+.09*Math.sin(k*1.26),-.17,dz+.09*Math.cos(k*1.26),.08,.115,.07,.25,k);
+          }
+        }
+      }
+      continue;
+    }
     if(woods&&id!==3||id===0&&z<-4)tree(x,z,3+rand()*5,i);
     else if(id===3){
       const h=3+rand()*6;
@@ -92,10 +119,15 @@ export function buildLand(id,{trees,glow,water,houseWall,seed,open=false}){
     lamp(x,1.56,z+.87);
   }
   function cottage(x,z){
-    box(wood,x,1.3,z,4.4,2.6,3);
-    const t=new T.Mesh(quad,new T.MeshLambertMaterial({map:houseWall}));
-    t.scale.set(4.42,2.6,1);t.position.set(x,1.3,z+1.51);root.add(t);
-    for(let i=0;i<7;i++)box(i%2?0x773843:0xa35045,x,2.6+i*.17,z,5.3-i*.36,.21,3.9-i*.38);
+    painted("plaster",0xffdeb2,x,1.3,z,4.4,2.6,3);
+    for(const side of [-1,1]){
+      painted("timber",wood,x+side*2.12,1.32,z+1.52,.22,2.7,.21);
+      box(ink,x+side*1.38,1.39,z+1.52,.89,1.13,.14);
+      box(0xffdb80,x+side*1.38,1.39,z+1.61,.74,.98,.08);
+      box(wood,x+side*1.38,1.39,z+1.68,.08,1,.06);
+    }
+    painted("timber",wood,x,1,z+1.58,1.1,2,.16);
+    for(let i=0;i<7;i++)painted("roof",i%2?0x9f4459:0xbf6558,x,2.6+i*.17,z,5.3-i*.36,.21,3.9-i*.38);
     for(const s of [-1,1])lamp(x+s*1.4,1.3,z+1.58,2.6);
   }
   function disk(x,y,z,r,c,n=28){
@@ -199,7 +231,18 @@ export function buildLand(id,{trees,glow,water,houseWall,seed,open=false}){
     }
   }
   for(const [shape,instances] of batches){
-    const mesh=new T.InstancedMesh(shape,new T.MeshLambertMaterial(),instances.length);
+    const name=shape.userData.surface;
+    const material=new T.MeshLambertMaterial({map:paint[name]||null});
+    if(name==="leaves"){
+      material.alphaTest=.44;material.side=T.DoubleSide;
+      material.onBeforeCompile=shader=>{
+        shader.uniforms.wind=climate.wind;
+        shader.uniforms.elapsed=climate.t;
+        shader.vertexShader="uniform float elapsed,wind;\n"+shader.vertexShader.replace("#include <begin_vertex>",`#include <begin_vertex>
+          transformed.x+=sin(elapsed*1.7+instanceMatrix[3].x)*(.012+wind*.009)*uv.y;`);
+      };
+    }
+    const mesh=new T.InstancedMesh(shape,material,instances.length);
     instances.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c);});
     mesh.castShadow=mesh.receiveShadow=true;root.add(mesh);
   }
@@ -209,6 +252,6 @@ export function buildLand(id,{trees,glow,water,houseWall,seed,open=false}){
       if(o.isInstancedMesh)o.dispose();
       if(o.isMesh)o.material.dispose();
     });
-    for(const obj of [cube,gem,quad,flare,...plantMats])obj.dispose();
+    for(const obj of [cube,gem,flare,...surfaces.values()])obj.dispose();
   }};
 }

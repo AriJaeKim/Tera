@@ -2,6 +2,8 @@
 
 ## In use
 
+- [Elnath](https://github.com/AriJaeKim/Elnath/tree/a4a351fb6e09dafc4b8acef2e1a9e134b52dcdfe) by Ariel, [MIT](assets/elnath/LICENSE). The seven original [paint sheets](assets/elnath) supply architecture, terrain, foliage and water detail. [worldclock.js](worldclock.js) adapts the seeded weather and phase calculations from `crates/elnath_sim/src/clock.rs` for browser time. Tera has its own Three.js shaders and commuter routes.
+
 - [RPG-JS](https://github.com/RSamaium/RPG-JS/tree/bf30a0864cc662699fb1116dfde22762c9e30435) by Samuel Ronce, MIT. The pinned subset in [vendor/rpgjs](vendor/rpgjs/LICENSE) contains turn-battle/src/core/actions.ts and commands.ts plus battle-kit/src/visual-effect.ts from packages/. Two runtime imports in actions.ts point to sibling TS files. Node strips upstream type-only imports. No npm RPG-JS server is required.
 - [battle.mjs](battle.mjs) uses turnBattleAction and actionCommand to resolve targeting, multiple hits, healing and mana effects on the host. Tera sets fixed damage, checks Japanese answers, applies enemy turns, rewards and saves. The guided campaign caches fixed RPG-JS command results per skill and equipment combination in [encounters.py](encounters.py). Three.js 0.180.0 renders the original terrain in [lands.js](lands.js), the connected regions, town and shrine. PixiJS 6.5.10 and pixi-live2d-display 0.4.0 render the companion.
 - [GDQuest Open RPG](https://github.com/gdquest-demos/godot-open-rpg/tree/d59f2f71bc046ac53239a4e590861269e7100a36) supplied the [Kenney Tiny Town](https://kenney.nl/assets/tiny-town) sheet in assets/town.png. Kenney publishes Tiny Town under CC0. See also [GDQuest notice](assets/GDQUEST-LICENSE.txt).
