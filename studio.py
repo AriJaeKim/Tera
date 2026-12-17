@@ -164,11 +164,18 @@ files = {"core.js":"VT/frontend/libs/live2dcubismcore.min.js",
 
 @app.get("/studio/{name}")
 def studio(name:str):
+    if name in ("traveler.vrm","traveler.vrma"):
+        return FileResponse(ROOT/"assets"/"elnath"/name,media_type="model/gltf-binary")
+    if name in ("GLTFLoader.js","BufferGeometryUtils.js"):
+        folder="loaders" if name=="GLTFLoader.js" else "utils"
+        source=(ROOT/"node_modules/three/examples/jsm"/folder/name).read_text("utf8")
+        source=source.replace("from 'three'","from './three.module.min.js'").replace("../utils/BufferGeometryUtils.js","./BufferGeometryUtils.js")
+        return Response(source,media_type="application/javascript")
     if name in ("leaves.png","stone.png","roof.png","timber.png","water.png","meadow.png","plaster.png"):
         return FileResponse(ROOT/"assets"/"elnath"/name,media_type="image/png")
     if name=="town.png":
         return FileResponse(ROOT/"assets"/name,media_type="image/png")
-    if name in ("valley.js","town.js","lands.js","worldclock.js"):
+    if name in ("valley.js","town.js","lands.js","worldclock.js","traveler.js"):
         return FileResponse(ROOT/name,media_type="application/javascript")
     if name in ("three.module.min.js","three.core.min.js"):
         return FileResponse(ROOT/"node_modules/three/build"/name,media_type="application/javascript")

@@ -32,6 +32,7 @@ export async function buildTown(container, visit) {
   sun.shadow.bias=-.0006;
   sun.shadow.normalBias=.018;
   const sky=new T.HemisphereLight(0xfff0fc,0x9e779f,1.28);
+  sun.layers.enable(2);sky.layers.enable(2);
   scene.add(sun,sky);
   const cube=new T.BoxGeometry(),plane=new T.PlaneGeometry(),groups=new Map();
   const temp=new T.Object3D(), textures=new Map(),materials=new Map();
@@ -260,6 +261,11 @@ export async function buildTown(container, visit) {
     if(!obj.isLight&&obj!==motes&&(i<firstParty||i>=firstParty+8))village.add(obj);
   });
   scene.add(village);
+  let animateHero=null,portrait=false;
+  import("./traveler.js").then(module=>module.traveler(scene)).then(update=>{
+    animateHero=update;
+    container.dataset.avatar="aster";
+  }).catch(error=>console.warn("Using the travel sprite",error));
   const commuters=[actor("#942f5c","#403453",0,0),actor("#387469","#deb881",0,0),actor("#ad6942","#524765",0,0)];
   let land=null,area=-1,roaming=false,onEnter=null;
   const chunks=new Map();
@@ -272,6 +278,7 @@ export async function buildTown(container, visit) {
     }
   }
   function stream(id){
+    portrait=false;
     const wanted=new Set();
     for(let n=0;n<15;n++){
       if(Math.abs(worldX(n)-worldX(id))>32||Math.abs(worldZ(n)-worldZ(id))>32)continue;
@@ -523,8 +530,26 @@ export async function buildTown(container, visit) {
     }
     if(pos.x!==prevX)leader.sprite.scale.x=pos.x<prevX?-1.14:1.14;
     follow.lerp(roaming?new T.Vector3(pos.x,0,pos.z-.5):area===-1?new T.Vector3(pos.x*.48,0,pos.z-1.1):new T.Vector3(pos.x*.19,0,-.64+pos.z*.21),Math.min(1,dt*4));
-    camera.position.set(follow.x+1.2,11.2,follow.z+14.2);
-    camera.lookAt(follow);camera.updateMatrixWorld();
+    const close=portrait&&roaming&&animateHero;
+    hero.sprite.visible=!animateHero;
+    animateHero?.(hero.sprite.position,dt,close,reduced.matches);
+    const near=close?3.24:.3;
+    if(camera.near!==near){
+      camera.near=near;
+      camera.updateProjectionMatrix();
+      for(const actor of [friend,scout,guard,...commuters]){
+        actor.sprite.layers.set(close?1:0);
+        actor.shadow.layers.set(close?1:0);
+      }
+    }
+    if(close){
+      camera.position.set(pos.x+.32,1.32,pos.z+3.9);
+      camera.lookAt(pos.x,.99,pos.z);
+    }else{
+      camera.position.set(follow.x+1.2,11.2,follow.z+14.2);
+      camera.lookAt(follow);
+    }
+    camera.updateMatrixWorld();
     atmosphere(now,dt);
     waterUniform.t.value=reduced.matches?0:now*.001;motes.position.y=.14*Math.sin(now*.0015);
     const width=container.clientWidth,height=container.clientHeight;
@@ -541,7 +566,22 @@ export async function buildTown(container, visit) {
       b.style.left=(width<560?(i+.5)*width/3:Math.min(width-60,Math.max(60,(projected.x+1)*width/2)))+"px";
       b.style.top=Math.max(109,(1-projected.y)*height/2)+"px";
     });
-    renderer.setRenderTarget(target);renderer.render(scene,camera);
+    renderer.setRenderTarget(target);
+    camera.layers.set(0);
+    if(!close)camera.layers.enable(2);
+    renderer.render(scene,camera);
+    if(close){
+      // The portrait stays in front of lanterns and railings on narrow causeways.
+      const background=scene.background;
+      scene.background=null;
+      renderer.autoClear=false;
+      renderer.clearDepth();
+      camera.layers.set(2);
+      renderer.render(scene,camera);
+      camera.layers.set(0);
+      renderer.autoClear=true;
+      scene.background=background;
+    }
     renderer.setRenderTarget(null);renderer.render(post,ortho);
   }
   return {
@@ -557,6 +597,10 @@ export async function buildTown(container, visit) {
       goal.copy(pos);follow.set(pos.x,0,pos.z-.5);
       friend.sprite.position.set(pos.x+1,.8,pos.z+.05);
       stream(id);
+    },
+    portrait(){
+      portrait=!portrait;
+      return portrait;
     },
     walkTo(id){
       if(!roaming)return;

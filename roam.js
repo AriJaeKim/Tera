@@ -121,6 +121,7 @@ function expedition(town,line,world,name,study,home){
     dock.replaceChildren();
     button(dock,"地図",openMap);
     button(dock,"空を見る",observe);
+    const camera=button(dock,"旅人",()=>{camera.textContent=world.portrait()?"全体":"旅人";});
     for(const [label,delta,ok] of [["←",-1,id%3>0],["↑",-3,id>=3],["↓",3,id<12],["→",1,id%3<2]]){
       if(ok)button(dock,label+" "+data.atlas[id+delta],()=>world.walkTo(id+delta)).dataset.walk=id+delta;
     }
